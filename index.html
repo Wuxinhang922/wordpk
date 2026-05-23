@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>单词PK</title>
+<style>
+:root {
+  --bg: #0a0a14;
+  --surface: #141428;
+  --surface2: #1e1e3a;
+  --text: #e8e8f0;
+  --text2: #9999bb;
+  --accent: #6c5ce7;
+  --accent2: #a855f7;
+  --green: #00e676;
+  --red: #ff5252;
+  --gold: #ffd740;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app {
+  width: 100%; max-width: 480px; height: 100%;
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+}
+
+/* Screens */
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  padding: 24px 20px;
+  opacity: 0; pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity .25s, transform .25s;
+  overflow-y: auto;
+}
+.screen.active { opacity:1; pointer-events:auto; transform:translateY(0); }
+
+/* Header */
+.header { text-align:center; padding: 20px 0 12px; }
+.header h1 { font-size:28px; font-weight:800; letter-spacing:-0.5px; }
+.header h1 span { background:linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.header .sub { color:var(--text2); font-size:13px; margin-top:4px; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+  margin-bottom: 12px;
+}
+.card-title { font-size:14px; font-weight:700; margin-bottom:14px; color:var(--text2); text-transform:uppercase; letter-spacing:1px; }
+
+/* Bank select */
+.bank-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.bank-btn {
+  background: var(--surface2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+  color: var(--text);
+}
+.bank-btn:active { transform:scale(.97); }
+.bank-btn.selected { border-color: var(--accent); background:rgba(108,92,231,0.12); }
+.bank-btn .icon { font-size:36px; display:block; margin-bottom:8px; }
+.bank-btn .name { font-size:16px; font-weight:700; }
+.bank-btn .count { font-size:12px; color:var(--text2); margin-top:2px; }
+
+/* Mode select */
+.mode-list { display:flex; flex-direction:column; gap:10px; }
+.mode-btn {
+  display:flex; align-items:center; gap:14px;
+  background: var(--surface2);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+  color: var(--text);
+  text-align: left;
+}
+.mode-btn:active { transform:scale(.98); }
+.mode-btn .m-icon { font-size:28px; width:40px; text-align:center; }
+.mode-btn .m-info { flex:1; }
+.mode-btn .m-name { font-size:16px; font-weight:600; }
+.mode-btn .m-desc { font-size:12px; color:var(--text2); margin-top:2px; }
+.mode-btn .m-arrow { color:var(--text2); font-size:18px; }
+
+/* Buttons */
+.btn {
+  display:block; width:100%;
+  padding:16px;
+  border:none;
+  border-radius: var(--radius-sm);
+  font-size:17px; font-weight:700;
+  cursor:pointer;
+  transition: all .2s;
+  font-family: inherit;
+  text-align: center;
+}
+.btn:active { transform:scale(.97); }
+.btn-primary { background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#fff; }
+.btn-outline { background:transparent; border:2px solid var(--accent); color:var(--accent); }
+.btn-danger { background:var(--red); color:#fff; }
+.btn-sm { padding:10px 20px; font-size:14px; width:auto; display:inline-block; }
+
+/* Game screen */
+#game-screen { padding:16px; }
+.game-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.game-score { font-size:24px; font-weight:800; }
+.game-combo { font-size:14px; color:var(--gold); font-weight:600; }
+.game-combo.hidden { opacity:0; }
+.game-progress { display:flex; gap:4px; margin-bottom:20px; }
+.game-progress .dot { flex:1; height:4px; border-radius:2px; background:var(--surface2); transition:background .3s; }
+.game-progress .dot.done { background:var(--green); }
+.game-progress .dot.wrong { background:var(--red); }
+.game-progress .dot.current { background:var(--accent); }
+
+.timer-bar { height:4px; border-radius:2px; background:var(--surface2); margin-bottom:24px; overflow:hidden; }
+.timer-bar .fill { height:100%; border-radius:2px; background:var(--green); transition:width .1s linear, background .3s; }
+.timer-bar .fill.warning { background:var(--gold); }
+.timer-bar .fill.danger { background:var(--red); }
+
+.question-type { font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+.question-word { font-size:36px; font-weight:800; text-align:center; margin:16px 0; word-break:break-all; }
+.question-phonetic { text-align:center; color:var(--text2); font-size:14px; margin-bottom:8px; }
+
+.sound-btn {
+  display:block; margin:0 auto 16px;
+  width:48px; height:48px;
+  border-radius:50%;
+  background:var(--surface2);
+  border:1px solid rgba(255,255,255,0.1);
+  font-size:24px;
+  cursor:pointer;
+  color:var(--text);
+}
+.sound-btn:active { background:var(--accent); }
+
+.options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.option-btn {
+  padding:16px 12px;
+  border-radius: var(--radius-sm);
+  border:2px solid rgba(255,255,255,0.08);
+  background:var(--surface2);
+  color:var(--text);
+  font-size:15px;
+  font-weight:500;
+  cursor:pointer;
+  transition: all .15s;
+  font-family: inherit;
+  text-align:center;
+  word-break:break-all;
+  min-height:56px;
+  display:flex; align-items:center; justify-content:center;
+}
+.option-btn:active { transform:scale(.96); }
+.option-btn.correct { border-color:var(--green); background:rgba(0,230,118,0.15); color:var(--green); }
+.option-btn.wrong { border-color:var(--red); background:rgba(255,82,82,0.15); color:var(--red); }
+.option-btn:disabled { pointer-events:none; opacity:.7; }
+
+/* PvP setup */
+.input {
+  width:100%; padding:14px 16px;
+  border-radius:var(--radius-sm);
+  border:1px solid rgba(255,255,255,0.12);
+  background:var(--surface2);
+  color:var(--text);
+  font-size:16px;
+  font-family: inherit;
+  outline:none;
+  text-align:center;
+}
+.input:focus { border-color:var(--accent); }
+.name-label { text-align:center; color:var(--text2); font-size:13px; margin-bottom:8px; }
+
+/* Pass screen */
+.pass-screen { text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; height:100%; }
+.pass-screen .pass-icon { font-size:80px; }
+.pass-screen .pass-text { font-size:22px; font-weight:700; }
+.pass-screen .pass-sub { color:var(--text2); font-size:14px; }
+
+/* Results */
+.result-card { text-align:center; }
+.result-card .winner-icon { font-size:60px; }
+.result-card .winner-text { font-size:28px; font-weight:800; margin:8px 0; }
+.result-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:20px 0; }
+.result-stat { background:var(--surface2); border-radius:var(--radius-sm); padding:14px; text-align:center; }
+.result-stat .val { font-size:24px; font-weight:800; }
+.result-stat .lbl { font-size:11px; color:var(--text2); margin-top:2px; }
+.result-vs { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; margin:16px 0; }
+.result-vs .vs-divider { color:var(--text2); font-weight:800; }
+
+/* Room */
+.room-code {
+  font-size:48px; font-weight:800; letter-spacing:6px;
+  text-align:center; padding:16px;
+  background:var(--surface2); border-radius:var(--radius);
+  font-variant-numeric:tabular-nums; font-family:'SF Mono','Fira Code',monospace;
+}
+.room-waiting { text-align:center; color:var(--text2); margin:12px 0; }
+.room-players { display:flex; gap:10px; justify-content:center; }
+.room-player {
+  padding:12px 20px; border-radius:var(--radius-sm);
+  background:var(--surface2); text-align:center;
+}
+.room-player.ready { border:2px solid var(--green); }
+
+/* Toast */
+.toast {
+  position:fixed; top:20px; left:50%; transform:translateX(-50%);
+  background:var(--surface2); color:var(--text);
+  padding:12px 24px; border-radius:20px;
+  font-size:14px; z-index:100;
+  opacity:0; transition:opacity .3s;
+  pointer-events:none;
+}
+.toast.show { opacity:1; }
+
+/* Online indicator */
+.badge {
+  display:inline-block; padding:2px 8px; border-radius:10px;
+  font-size:11px; font-weight:600;
+}
+.badge-offline { background:rgba(255,255,255,0.08); color:var(--text2); }
+.badge-online { background:rgba(0,230,118,0.15); color:var(--green); }
+
+/* Scrollbar */
+.screen::-webkit-scrollbar { width:0; }
+
+@media (min-width:480px) {
+  #app { border-radius:20px; height:90vh; box-shadow:0 0 60px rgba(108,92,231,0.08); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HOME -->
+<div class="screen active" id="home-screen">
+  <div class="header">
+    <h1>单词<span>PK</span></h1>
+    <div class="sub">选词库，跟好友一决高下</div>
+  </div>
+  <div class="card">
+    <div class="card-title">选择词库</div>
+    <div class="bank-grid">
+      <button class="bank-btn selected" data-bank="cet6" onclick="selectBank('cet6')">
+        <span class="icon">📘</span><span class="name">六级</span><span class="count" id="cet6-count"></span>
+      </button>
+      <button class="bank-btn" data-bank="kaoyan" onclick="selectBank('kaoyan')">
+        <span class="icon">📙</span><span class="name">考研</span><span class="count" id="kaoyan-count"></span>
+      </button>
+    </div>
+  </div>
+  <div class="mode-list">
+    <button class="mode-btn" onclick="startSolo()">
+      <span class="m-icon">🎯</span><div class="m-info"><div class="m-name">单人闯关</div><div class="m-desc">限时答题，挑战高分 · 离线可用</div></div><span class="m-arrow">›</span>
+    </button>
+    <button class="mode-btn" onclick="showScreen('local-pvp-setup')">
+      <span class="m-icon">👥</span><div class="m-info"><div class="m-name">同屏对战</div><div class="m-desc">一台手机，两人轮流 · 离线可用</div></div><span class="m-arrow">›</span>
+    </button>
+    <button class="mode-btn" onclick="showScreen('online-setup')">
+      <span class="m-icon">🌐</span><div class="m-info"><div class="m-name">远程对战</div><div class="m-desc">邀请好友在线PK<span class="badge badge-online" style="margin-left:6px">需联网</span></div></div><span class="m-arrow">›</span>
+    </button>
+  </div>
+</div>
+
+<!-- SOLO GAME -->
+<div class="screen" id="game-screen"></div>
+
+<!-- LOCAL PVP SETUP -->
+<div class="screen" id="local-pvp-setup">
+  <div class="header"><h1>同屏<span>对战</span></h1><div class="sub">一台设备，两人轮流答题</div></div>
+  <div class="card">
+    <div class="name-label">玩家 1 昵称</div>
+    <input class="input" id="p1-name" placeholder="输入昵称" maxlength="10">
+  </div>
+  <div class="card">
+    <div class="name-label">玩家 2 昵称</div>
+    <input class="input" id="p2-name" placeholder="输入昵称" maxlength="10">
+  </div>
+  <button class="btn btn-primary" onclick="startLocalPvP()">开始对战</button>
+  <button class="btn btn-outline" style="margin-top:8px" onclick="showScreen('home-screen')">返回</button>
+</div>
+
+<!-- PASS SCREEN -->
+<div class="screen" id="pass-screen">
+  <div class="pass-screen">
+    <div class="pass-icon">📱</div>
+    <div class="pass-text" id="pass-title">请将设备交给</div>
+    <div class="pass-sub" id="pass-sub">点击屏幕继续</div>
+  </div>
+</div>
+
+<!-- LOCAL PVP RESULTS -->
+<div class="screen" id="local-results"></div>
+
+<!-- ONLINE SETUP -->
+<div class="screen" id="online-setup">
+  <div class="header"><h1>远程<span>对战</span></h1><div class="sub">创建或加入房间</div></div>
+  <div class="card">
+    <div class="name-label">你的昵称</div>
+    <input class="input" id="online-name" placeholder="输入昵称" maxlength="10">
+  </div>
+  <button class="btn btn-primary" onclick="createRoom()">创建房间</button>
+  <div style="text-align:center;color:var(--text2);margin:12px 0;font-size:13px">—— 或 ——</div>
+  <input class="input" id="join-code" placeholder="输入6位房间码" maxlength="6" style="text-align:center;letter-spacing:4px;font-size:20px;">
+  <button class="btn btn-outline" style="margin-top:10px" onclick="joinRoom()">加入房间</button>
+  <button class="btn btn-sm" style="margin:16px auto 0;display:block" onclick="showScreen('home-screen')">返回首页</button>
+</div>
+
+<!-- ONLINE ROOM -->
+<div class="screen" id="online-room">
+  <div class="header"><h1>房间<span id="room-code-display"></span></h1><div class="sub">分享房间码给好友</div></div>
+  <div class="room-code" id="room-code-big">------</div>
+  <div class="room-waiting" id="room-status">等待对手加入...</div>
+  <div class="room-players" id="room-players"></div>
+  <button class="btn btn-sm" style="margin:20px auto 0;display:block" onclick="leaveRoom()">退出房间</button>
+</div>
+
+<!-- RESULTS (shared) -->
+<div class="screen" id="results-screen"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// Word Data
+// ═══════════════════════════════════════
+const WORD_BANKS = {
+  cet6: {
+    name: '六级',
+    icon: '📘',
+    words: [
+      {w:"abandon",p:"əˈbændən",m:["抛弃","放弃"]},
+      {w:"abnormal",p:"æbˈnɔːrml",m:["不正常的","反常的"]},
+      {w:"abolish",p:"əˈbɑːlɪʃ",m:["废除","取消"]},
+      {w:"abrupt",p:"əˈbrʌpt",m:["突然的","唐突的"]},
+      {w:"absurd",p:"əbˈsɜːrd",m:["荒谬的","荒唐的"]},
+      {w:"abundant",p:"əˈbʌndənt",m:["丰富的","充裕的"]},
+      {w:"accommodate",p:"əˈkɑːmədeɪt",m:["容纳","提供住宿","适应"]},
+      {w:"accomplish",p:"əˈkɑːmplɪʃ",m:["完成","实现"]},
+      {w:"acknowledge",p:"əkˈnɑːlɪdʒ",m:["承认","确认","感谢"]},
+      {w:"acquaint",p:"əˈkweɪnt",m:["使熟悉","使认识"]},
+      {w:"acute",p:"əˈkjuːt",m:["严重的","敏锐的","急性的"]},
+      {w:"adequate",p:"ˈædɪkwət",m:["充足的","适当的"]},
+      {w:"adhere",p:"ədˈhɪr",m:["遵守","粘附","坚持"]},
+      {w:"adjacent",p:"əˈdʒeɪsnt",m:["邻近的","毗连的"]},
+      {w:"administer",p:"ədˈmɪnɪstər",m:["管理","执行","给予"]},
+      {w:"adolescent",p:"ˌædəˈlesnt",m:["青少年","青春期的"]},
+      {w:"adverse",p:"ˈædvɜːrs",m:["不利的","相反的"]},
+      {w:"advocate",p:"ˈædvəkeɪt",m:["倡导","拥护","提倡者"]},
+      {w:"aesthetic",p:"esˈθetɪk",m:["美学的","审美的"]},
+      {w:"affection",p:"əˈfekʃn",m:["喜爱","感情"]},
+      {w:"aggravate",p:"ˈæɡrəveɪt",m:["加重","使恶化","激怒"]},
+      {w:"aggressive",p:"əˈɡresɪv",m:["侵略的","好斗的","积极的"]},
+      {w:"agony",p:"ˈæɡəni",m:["痛苦","苦恼"]},
+      {w:"alert",p:"əˈlɜːrt",m:["警觉的","警报","使警觉"]},
+      {w:"alien",p:"ˈeɪliən",m:["外国的","陌生的","外星人"]},
+      {w:"alliance",p:"əˈlaɪəns",m:["联盟","联合"]},
+      {w:"allocate",p:"ˈæləkeɪt",m:["分配","拨出"]},
+      {w:"allowance",p:"əˈlaʊəns",m:["津贴","零用钱","允许"]},
+      {w:"alter",p:"ˈɔːltər",m:["改变","修改"]},
+      {w:"alternate",p:"ˈɔːltərneɪt",m:["交替的","轮流","交替"]},
+      {w:"ambiguous",p:"æmˈbɪɡjuəs",m:["模糊的","有歧义的"]},
+      {w:"ambitious",p:"æmˈbɪʃəs",m:["有雄心的","野心勃勃的"]},
+      {w:"amend",p:"əˈmend",m:["修改","修订"]},
+      {w:"ample",p:"ˈæmpl",m:["充足的","宽敞的"]},
+      {w:"analogy",p:"əˈnælədʒi",m:["类比","相似"]},
+      {w:"ancestor",p:"ˈænsestər",m:["祖先","祖宗"]},
+      {w:"anchor",p:"ˈæŋkər",m:["锚","新闻主播","使固定"]},
+      {w:"anonymous",p:"əˈnɑːnɪməs",m:["匿名的","不知名的"]},
+      {w:"anticipate",p:"ænˈtɪsɪpeɪt",m:["预期","期望","先于"]},
+      {w:"apparatus",p:"ˌæpəˈrætəs",m:["装置","设备","机构"]},
+      {w:"applaud",p:"əˈplɔːd",m:["鼓掌","称赞"]},
+      {w:"appliance",p:"əˈplaɪəns",m:["电器","器具"]},
+      {w:"arbitrary",p:"ˈɑːrbɪtreri",m:["武断的","任意的"]},
+      {w:"arise",p:"əˈraɪz",m:["出现","产生","升起"]},
+      {w:"array",p:"əˈreɪ",m:["数组","阵列","排列"]},
+      {w:"articulate",p:"ɑːrˈtɪkjuleɪt",m:["清晰表达","关节连接的"]},
+      {w:"ascend",p:"əˈsend",m:["上升","攀登"]},
+      {w:"assault",p:"əˈsɔːlt",m:["攻击","袭击"]},
+      {w:"assert",p:"əˈsɜːrt",m:["断言","声称","维护"]},
+      {w:"asset",p:"ˈæset",m:["资产","优点","有价值的人"]},
+      {w:"associate",p:"əˈsoʊʃieɪt",m:["联系","关联","同事"]},
+      {w:"assume",p:"əˈsuːm",m:["假设","承担","呈现"]},
+      {w:"assure",p:"əˈʃʊr",m:["确保","使确信"]},
+      {w:"atmosphere",p:"ˈætməsfɪr",m:["气氛","大气层"]},
+      {w:"attach",p:"əˈtætʃ",m:["附上","系","依恋"]},
+      {w:"attain",p:"əˈteɪn",m:["达到","获得"]},
+      {w:"attorney",p:"əˈtɜːrni",m:["律师","代理人"]},
+      {w:"auction",p:"ˈɔːkʃn",m:["拍卖"]},
+      {w:"authentic",p:"ɔːˈθentɪk",m:["真正的","可靠的"]},
+      {w:"authoritative",p:"əˈθɔːrəteɪtɪv",m:["权威的","官方的"]},
+      {w:"autonomy",p:"ɔːˈtɑːnəmi",m:["自治","自主权"]},
+      {w:"avail",p:"əˈveɪl",m:["有益于","效用"]},
+      {w:"avert",p:"əˈvɜːrt",m:["避免","转移"]},
+      {w:"awkward",p:"ˈɔːkwərd",m:["尴尬的","笨拙的"]},
+      {w:"banquet",p:"ˈbæŋkwɪt",m:["宴会"]},
+      {w:"barren",p:"ˈbærən",m:["贫瘠的","不生育的"]},
+      {w:"barrier",p:"ˈbæriər",m:["障碍","屏障"]},
+      {w:"beam",p:"biːm",m:["横梁","光束","笑容满面"]},
+      {w:"betray",p:"bɪˈtreɪ",m:["背叛","出卖","泄露"]},
+      {w:"bewilder",p:"bɪˈwɪldər",m:["使困惑","使迷惑"]},
+      {w:"bias",p:"ˈbaɪəs",m:["偏见","偏向"]},
+      {w:"bid",p:"bɪd",m:["出价","投标","努力"]},
+      {w:"bizarre",p:"bɪˈzɑːr",m:["奇怪的","怪异的"]},
+      {w:"blaze",p:"bleɪz",m:["火焰","熊熊燃烧"]},
+      {w:"bleak",p:"bliːk",m:["惨淡的","荒凉的"]},
+      {w:"bless",p:"bles",m:["祝福","保佑"]},
+      {w:"blossom",p:"ˈblɑːsəm",m:["开花","花朵","繁荣"]},
+      {w:"blunder",p:"ˈblʌndər",m:["错误","失误"]},
+      {w:"blunt",p:"blʌnt",m:["钝的","直率的"]},
+      {w:"bonus",p:"ˈboʊnəs",m:["奖金","红利","额外的好处"]},
+      {w:"boom",p:"buːm",m:["繁荣","激增","轰鸣"]},
+      {w:"boost",p:"buːst",m:["促进","提高"]},
+      {w:"bound",p:"baʊnd",m:["必然的","受约束的","跳跃"]},
+      {w:"boycott",p:"ˈbɔɪkɑːt",m:["抵制","拒绝购买"]},
+      {w:"breach",p:"briːtʃ",m:["违反","破坏","缺口"]},
+      {w:"breakdown",p:"ˈbreɪkdaʊn",m:["故障","分解","崩溃"]},
+      {w:"breed",p:"briːd",m:["品种","繁殖","培养"]},
+      {w:"bribe",p:"braɪb",m:["贿赂","行贿"]},
+      {w:"brink",p:"brɪŋk",m:["边缘","关头"]},
+      {w:"brisk",p:"brɪsk",m:["轻快的","活泼的","兴隆的"]},
+      {w:"bruise",p:"bruːz",m:["瘀伤","挫伤"]},
+      {w:"brutal",p:"ˈbruːtl",m:["残忍的","野蛮的"]},
+      {w:"budget",p:"ˈbʌdʒɪt",m:["预算","经费"]},
+      {w:"bulk",p:"bʌlk",m:["大部分","大量","体积"]},
+      {w:"bulletin",p:"ˈbʊlətɪn",m:["公告","公报"]},
+      {w:"burden",p:"ˈbɜːrdn",m:["负担","重担"]},
+      {w:"bureaucracy",p:"bjʊˈrɑːkrəsi",m:["官僚机构","官僚主义"]},
+      {w:"cabinet",p:"ˈkæbɪnət",m:["内阁","橱柜"]},
+      {w:"campaign",p:"kæmˈpeɪn",m:["运动","战役","竞选活动"]},
+      {w:"candidate",p:"ˈkændɪdeɪt",m:["候选人","应试者"]},
+      {w:"capability",p:"ˌkeɪpəˈbɪləti",m:["能力","才能"]},
+      {w:"capacity",p:"kəˈpæsəti",m:["容量","能力","身份"]},
+      {w:"captive",p:"ˈkæptɪv",m:["俘虏","被迷住的"]},
+      {w:"capture",p:"ˈkæptʃər",m:["捕获","俘获","吸引"]},
+      {w:"carve",p:"kɑːrv",m:["雕刻","切开"]},
+      {w:"casualty",p:"ˈkæʒuəlti",m:["伤亡","受害者"]},
+      {w:"catalog",p:"ˈkætəlɔːɡ",m:["目录","编目"]},
+      {w:"catastrophe",p:"kəˈtæstrəfi",m:["灾难","大祸"]},
+      {w:"category",p:"ˈkætəɡɔːri",m:["类别","种类"]},
+      {w:"cater",p:"ˈkeɪtər",m:["迎合","提供饮食"]},
+      {w:"caution",p:"ˈkɔːʃn",m:["谨慎","警告"]},
+      {w:"cease",p:"siːs",m:["停止","终止"]},
+      {w:"certify",p:"ˈsɜːrtɪfaɪ",m:["证明","认证"]},
+      {w:"chaos",p:"ˈkeɪɑːs",m:["混乱","混沌"]},
+      {w:"characterize",p:"ˈkærəktəraɪz",m:["以…为特征","描述"]},
+      {w:"charity",p:"ˈtʃærəti",m:["慈善","施舍","慈善机构"]},
+      {w:"charm",p:"tʃɑːrm",m:["魅力","吸引力","迷人"]},
+      {w:"cherish",p:"ˈtʃerɪʃ",m:["珍爱","怀有"]},
+      {w:"chronic",p:"ˈkrɑːnɪk",m:["慢性的","长期的"]},
+      {w:"circulation",p:"ˌsɜːrkjəˈleɪʃn",m:["循环","流通","发行量"]},
+      {w:"cite",p:"saɪt",m:["引用","引证"]},
+      {w:"civilization",p:"ˌsɪvələˈzeɪʃn",m:["文明","文化"]},
+      {w:"claim",p:"kleɪm",m:["声称","要求","索赔"]},
+      {w:"clarify",p:"ˈklærəfaɪ",m:["澄清","阐明"]},
+      {w:"classic",p:"ˈklæsɪk",m:["经典的","典型的","名著"]},
+      {w:"clause",p:"klɔːz",m:["条款","从句"]},
+      {w:"client",p:"ˈklaɪənt",m:["客户","委托人"]},
+      {w:"cling",p:"klɪŋ",m:["坚持","粘着","紧抓"]},
+      {w:"clumsy",p:"ˈklʌmzi",m:["笨拙的","不灵巧的"]},
+      {w:"coalition",p:"ˌkoʊəˈlɪʃn",m:["联盟","联合"]},
+      {w:"cognitive",p:"ˈkɑːɡnətɪv",m:["认知的","认识的"]},
+      {w:"coincide",p:"ˌkoʊɪnˈsaɪd",m:["同时发生","巧合"]},
+      {w:"collaborate",p:"kəˈlæbəreɪt",m:["合作","协作"]},
+      {w:"collapse",p:"kəˈlæps",m:["倒塌","崩溃"]},
+      {w:"colleague",p:"ˈkɑːliːɡ",m:["同事","同僚"]},
+      {w:"commemorate",p:"kəˈmeməreɪt",m:["纪念","庆祝"]},
+      {w:"commence",p:"kəˈmens",m:["开始","着手"]},
+      {w:"commentary",p:"ˈkɑːmənteri",m:["评论","解说"]},
+      {w:"commitment",p:"kəˈmɪtmənt",m:["承诺","投入"]},
+      {w:"commodity",p:"kəˈmɑːdəti",m:["商品","货物"]},
+      {w:"commonplace",p:"ˈkɑːmənpleɪs",m:["平凡的","普遍的"]},
+      {w:"commute",p:"kəˈmjuːt",m:["通勤","减刑"]},
+      {w:"compact",p:"ˈkɑːmpækt",m:["紧凑的","小巧的"]},
+      {w:"comparable",p:"ˈkɑːmpərəbl",m:["可比较的","类似的"]},
+      {w:"compatible",p:"kəmˈpætəbl",m:["兼容的","能共处的"]},
+      {w:"compel",p:"kəmˈpel",m:["强迫","迫使"]},
+      {w:"compensate",p:"ˈkɑːmpenseɪt",m:["补偿","赔偿"]},
+      {w:"competence",p:"ˈkɑːmpɪtəns",m:["能力","胜任"]},
+      {w:"compile",p:"kəmˈpaɪl",m:["编纂","编译"]},
+      {w:"complement",p:"ˈkɑːmplɪment",m:["补充","补足物"]},
+      {w:"comply",p:"kəmˈplaɪ",m:["遵守","服从"]},
+      {w:"compose",p:"kəmˈpoʊz",m:["组成","创作","作曲"]},
+      {w:"compound",p:"ˈkɑːmpaʊnd",m:["复合物","化合物","复合的"]},
+      {w:"compulsory",p:"kəmˈpʌlsəri",m:["强制的","义务的"]},
+      {w:"conceive",p:"kənˈsiːv",m:["构想","怀孕","认为"]},
+      {w:"conception",p:"kənˈsepʃn",m:["概念","构想","怀孕"]},
+      {w:"concession",p:"kənˈseʃn",m:["让步","特许权"]},
+      {w:"concise",p:"kənˈsaɪs",m:["简明的","简洁的"]},
+      {w:"confer",p:"kənˈfɜːr",m:["商讨","授予"]},
+      {w:"confidential",p:"ˌkɑːnfɪˈdenʃl",m:["机密的","保密的"]},
+      {w:"confine",p:"kənˈfaɪn",m:["限制","局限于"]},
+      {w:"confirm",p:"kənˈfɜːrm",m:["确认","证实"]},
+      {w:"conform",p:"kənˈfɔːrm",m:["遵守","符合"]},
+      {w:"conscience",p:"ˈkɑːnʃəns",m:["良心","良知"]},
+      {w:"conscientious",p:"ˌkɑːnʃiˈenʃəs",m:["认真的","尽责的"]},
+      {w:"conscious",p:"ˈkɑːnʃəs",m:["有意识的","神志清醒的"]},
+      {w:"consecutive",p:"kənˈsekjətɪv",m:["连续的","连贯的"]},
+      {w:"consensus",p:"kənˈsensəs",m:["共识","一致"]},
+      {w:"consent",p:"kənˈsent",m:["同意","许可"]},
+      {w:"consequence",p:"ˈkɑːnsɪkwens",m:["后果","结果","重要性"]},
+      {w:"conserve",p:"kənˈsɜːrv",m:["保存","节约"]},
+      {w:"consist",p:"kənˈsɪst",m:["由…组成","在于"]},
+      {w:"consolidate",p:"kənˈsɑːlɪdeɪt",m:["巩固","加强","合并"]},
+      {w:"conspicuous",p:"kənˈspɪkjuəs",m:["显眼的","明显的"]},
+      {w:"constitute",p:"ˈkɑːnstɪtuːt",m:["构成","组成"]},
+      {w:"constrain",p:"kənˈstreɪn",m:["限制","约束"]},
+      {w:"consult",p:"kənˈsʌlt",m:["咨询","请教","查阅"]},
+      {w:"consume",p:"kənˈsuːm",m:["消费","消耗"]},
+      {w:"contemplate",p:"ˈkɑːntəmpleɪt",m:["思考","沉思","凝视"]},
+      {w:"contend",p:"kənˈtend",m:["竞争","争斗","主张"]},
+      {w:"contradict",p:"ˌkɑːntrəˈdɪkt",m:["矛盾","反驳"]},
+      {w:"controversy",p:"ˈkɑːntrəvɜːrsi",m:["争议","争论"]},
+      {w:"convene",p:"kənˈviːn",m:["召集","开会"]},
+      {w:"converge",p:"kənˈvɜːrdʒ",m:["汇聚","集中"]},
+      {w:"convict",p:"kənˈvɪkt",m:["定罪","囚犯"]},
+      {w:"coordinate",p:"koʊˈɔːrdɪneɪt",m:["协调","坐标"]},
+      {w:"cordial",p:"ˈkɔːrdʒəl",m:["热诚的","友好的"]},
+      {w:"corporate",p:"ˈkɔːrpərət",m:["公司的","法人的"]},
+      {w:"correlate",p:"ˈkɔːrəleɪt",m:["关联","相关"]},
+      {w:"correspond",p:"ˌkɔːrəˈspɑːnd",m:["符合","对应","通信"]},
+      {w:"counsel",p:"ˈkaʊnsl",m:["法律顾问","忠告"]},
+      {w:"counterpart",p:"ˈkaʊntərpɑːrt",m:["对应的人/物","对手"]},
+      {w:"courtesy",p:"ˈkɜːrtəsi",m:["礼貌","好意"]},
+      {w:"crisis",p:"ˈkraɪsɪs",m:["危机","紧要关头"]},
+      {w:"criterion",p:"kraɪˈtɪriən",m:["标准","准则"]},
+      {w:"crucial",p:"ˈkruːʃl",m:["关键的","重要的"]},
+      {w:"crude",p:"kruːd",m:["粗糙的","天然的","粗鲁的"]},
+      {w:"cultivate",p:"ˈkʌltɪveɪt",m:["培养","耕作","建立"]},
+      {w:"cumulative",p:"ˈkjuːmjəleɪtɪv",m:["累积的","渐增的"]},
+      {w:"curb",p:"kɜːrb",m:["抑制","控制","路边"]},
+      {w:"curiosity",p:"ˌkjʊriˈɑːsəti",m:["好奇心","珍品"]},
+      {w:"curse",p:"kɜːrs",m:["诅咒","咒骂"]},
+      {w:"dazzle",p:"ˈdæzl",m:["使目眩","使惊叹"]},
+      {w:"decay",p:"dɪˈkeɪ",m:["腐烂","衰退"]},
+      {w:"deceive",p:"dɪˈsiːv",m:["欺骗","蒙骗"]},
+      {w:"decent",p:"ˈdiːsnt",m:["体面的","得体的","不错的"]},
+      {w:"declaration",p:"ˌdekləˈreɪʃn",m:["宣言","声明"]},
+      {w:"decline",p:"dɪˈklaɪn",m:["下降","衰退","谢绝"]},
+      {w:"decree",p:"dɪˈkriː",m:["法令","判决"]},
+      {w:"dedicate",p:"ˈdedɪkeɪt",m:["致力于","奉献"]},
+      {w:"deem",p:"diːm",m:["认为","视为"]},
+      {w:"deficiency",p:"dɪˈfɪʃnsi",m:["缺乏","不足","缺陷"]},
+      {w:"defy",p:"dɪˈfaɪ",m:["违抗","藐视","挑战"]},
+      {w:"delegate",p:"ˈdelɪɡət",m:["代表","委派"]},
+      {w:"deliberate",p:"dɪˈlɪbərət",m:["故意的","深思熟虑的"]},
+      {w:"delicate",p:"ˈdelɪkət",m:["精致的","微妙的","脆弱的"]},
+      {w:"democracy",p:"dɪˈmɑːkrəsi",m:["民主","民主国家"]},
+      {w:"demonstrate",p:"ˈdemənstreɪt",m:["证明","演示","示威"]},
+      {w:"denial",p:"dɪˈnaɪəl",m:["否认","拒绝"]},
+      {w:"denote",p:"dɪˈnoʊt",m:["表示","意味着"]},
+      {w:"dense",p:"dens",m:["密集的","稠密的"]},
+      {w:"depict",p:"dɪˈpɪkt",m:["描绘","描述"]},
+      {w:"deposit",p:"dɪˈpɑːzɪt",m:["存款","押金","沉积"]},
+      {w:"deprive",p:"dɪˈpraɪv",m:["剥夺","使丧失"]},
+      {w:"derive",p:"dɪˈraɪv",m:["源自","获得"]},
+      {w:"descend",p:"dɪˈsend",m:["下降","遗传","降临"]},
+      {w:"designate",p:"ˈdezɪɡneɪt",m:["指定","任命"]},
+      {w:"despise",p:"dɪˈspaɪz",m:["鄙视","轻视"]},
+      {w:"despite",p:"dɪˈspaɪt",m:["尽管","不管"]},
+      {w:"destination",p:"ˌdestɪˈneɪʃn",m:["目的地","终点"]},
+      {w:"destiny",p:"ˈdestəni",m:["命运","天命"]},
+      {w:"detach",p:"dɪˈtætʃ",m:["分离","拆下","派遣"]},
+      {w:"detect",p:"dɪˈtekt",m:["检测","发现","探测"]},
+      {w:"deteriorate",p:"dɪˈtɪriəreɪt",m:["恶化","变坏"]},
+      {w:"device",p:"dɪˈvaɪs",m:["设备","装置","手段"]},
+      {w:"devise",p:"dɪˈvaɪz",m:["设计","发明","想出"]},
+      {w:"devote",p:"dɪˈvoʊt",m:["致力于","奉献"]},
+      {w:"diagnose",p:"ˌdaɪəɡˈnoʊs",m:["诊断","判断"]},
+      {w:"differentiate",p:"ˌdɪfəˈrenʃieɪt",m:["区分","区别"]},
+      {w:"diffuse",p:"dɪˈfjuːz",m:["扩散","弥漫","传播"]},
+      {w:"digest",p:"daɪˈdʒest",m:["消化","理解","摘要"]},
+      {w:"dignity",p:"ˈdɪɡnəti",m:["尊严","高贵"]},
+      {w:"dilemma",p:"dɪˈlemə",m:["困境","进退两难"]},
+      {w:"diligent",p:"ˈdɪlɪdʒənt",m:["勤奋的","勤勉的"]},
+      {w:"dilute",p:"daɪˈluːt",m:["稀释","削弱"]},
+      {w:"diminish",p:"dɪˈmɪnɪʃ",m:["减少","缩小"]},
+      {w:"diploma",p:"dɪˈploʊmə",m:["文凭","毕业证书"]},
+      {w:"diplomatic",p:"ˌdɪpləˈmætɪk",m:["外交的","圆滑的"]},
+      {w:"discard",p:"dɪˈskɑːrd",m:["丢弃","抛弃"]},
+      {w:"discern",p:"dɪˈsɜːrn",m:["辨别","识别"]},
+      {w:"discipline",p:"ˈdɪsəplɪn",m:["纪律","学科","训练"]},
+      {w:"disclose",p:"dɪsˈkloʊz",m:["揭露","公开"]},
+      {w:"discount",p:"ˈdɪskaʊnt",m:["折扣"]},
+      {w:"discreet",p:"dɪˈskriːt",m:["谨慎的","小心的"]},
+      {w:"discrepancy",p:"dɪsˈkrepənsi",m:["差异","不一致"]},
+      {w:"disgrace",p:"dɪsˈɡreɪs",m:["耻辱","丢脸"]},
+      {w:"disguise",p:"dɪsˈɡaɪz",m:["伪装","掩饰"]},
+      {w:"disgust",p:"dɪsˈɡʌst",m:["厌恶","反感"]},
+      {w:"dismay",p:"dɪsˈmeɪ",m:["惊慌","沮丧"]},
+      {w:"disorder",p:"dɪsˈɔːrdər",m:["混乱","失调"]},
+      {w:"dispatch",p:"dɪˈspætʃ",m:["派遣","发送"]},
+      {w:"disperse",p:"dɪˈspɜːrs",m:["分散","散开"]},
+      {w:"displace",p:"dɪsˈpleɪs",m:["取代","置换"]},
+      {w:"display",p:"dɪˈspleɪ",m:["展示","显示"]},
+      {w:"dispose",p:"dɪˈspoʊz",m:["处理","安排"]},
+      {w:"dispute",p:"dɪˈspjuːt",m:["争议","争论"]},
+      {w:"disregard",p:"ˌdɪsrɪˈɡɑːrd",m:["忽视","不理会"]},
+      {w:"disrupt",p:"dɪsˈrʌpt",m:["扰乱","中断"]},
+      {w:"dissolve",p:"dɪˈzɑːlv",m:["溶解","解散"]},
+      {w:"distinct",p:"dɪˈstɪŋkt",m:["明显的","独特的"]},
+      {w:"distinguish",p:"dɪˈstɪŋɡwɪʃ",m:["区分","辨别"]},
+      {w:"distort",p:"dɪˈstɔːrt",m:["扭曲","歪曲"]},
+      {w:"distract",p:"dɪˈstrækt",m:["分散","使分心"]},
+      {w:"distribute",p:"dɪˈstrɪbjuːt",m:["分配","分发"]},
+      {w:"diverse",p:"daɪˈvɜːrs",m:["多样的","不同的"]},
+      {w:"divert",p:"daɪˈvɜːrt",m:["转移","使转向"]},
+      {w:"doctrine",p:"ˈdɑːktrɪn",m:["教条","学说"]},
+      {w:"domain",p:"doʊˈmeɪn",m:["领域","域名"]},
+      {w:"domestic",p:"dəˈmestɪk",m:["国内的","家庭的"]},
+      {w:"dominate",p:"ˈdɑːmɪneɪt",m:["主导","支配"]},
+      {w:"donate",p:"ˈdoʊneɪt",m:["捐赠","捐献"]},
+      {w:"draft",p:"dræft",m:["草稿","草案","起草"]},
+      {w:"drain",p:"dreɪn",m:["排水","消耗","耗尽"]},
+      {w:"drama",p:"ˈdrɑːmə",m:["戏剧","戏剧性事件"]},
+      {w:"drastic",p:"ˈdræstɪk",m:["激烈的","极端的"]},
+      {w:"drawback",p:"ˈdrɔːbæk",m:["缺点","不利条件"]},
+      {w:"drought",p:"draʊt",m:["干旱","旱灾"]},
+      {w:"dubious",p:"ˈduːbiəs",m:["可疑的","不确定的"]},
+      {w:"durable",p:"ˈdʊrəbl",m:["耐用的","持久的"]},
+      {w:"dwell",p:"dwel",m:["居住","详述"]},
+      {w:"earnest",p:"ˈɜːrnɪst",m:["认真的","诚挚的"]},
+      {w:"eccentric",p:"ɪkˈsentrɪk",m:["古怪的","怪人"]},
+      {w:"eclipse",p:"ɪˈklɪps",m:["日食","月食","黯然失色"]},
+      {w:"economic",p:"ˌiːkəˈnɑːmɪk",m:["经济的","经济学的"]},
+      {w:"edible",p:"ˈedəbl",m:["可食用的"]},
+      {w:"elaborate",p:"ɪˈlæbərət",m:["精心制作的","详细阐述"]},
+      {w:"elapse",p:"ɪˈlæps",m:["流逝","过去"]},
+      {w:"elegant",p:"ˈelɪɡənt",m:["优雅的","精致的"]},
+      {w:"elevate",p:"ˈelɪveɪt",m:["提升","抬高"]},
+      {w:"elicit",p:"iˈlɪsɪt",m:["引出","探出"]},
+      {w:"eligible",p:"ˈelɪdʒəbl",m:["有资格的","合适的"]},
+      {w:"eliminate",p:"ɪˈlɪmɪneɪt",m:["消除","淘汰"]},
+      {w:"elite",p:"eɪˈliːt",m:["精英","上层人士"]},
+      {w:"eloquent",p:"ˈeləkwənt",m:["雄辩的","有口才的"]},
+      {w:"embark",p:"ɪmˈbɑːrk",m:["上船","着手","开始"]},
+      {w:"embarrass",p:"ɪmˈbærəs",m:["使尴尬","使为难"]},
+      {w:"embassy",p:"ˈembəsi",m:["大使馆"]},
+      {w:"embed",p:"ɪmˈbed",m:["嵌入","植入"]},
+      {w:"embody",p:"ɪmˈbɑːdi",m:["体现","包含"]},
+      {w:"embrace",p:"ɪmˈbreɪs",m:["拥抱","包含","欣然接受"]},
+      {w:"emerge",p:"iˈmɜːrdʒ",m:["出现","浮现"]},
+      {w:"emit",p:"iˈmɪt",m:["发出","排放","散发"]},
+      {w:"emotion",p:"ɪˈmoʊʃn",m:["情感","情绪"]},
+      {w:"emphasis",p:"ˈemfəsɪs",m:["强调","重点"]},
+      {w:"empirical",p:"ɪmˈpɪrɪkl",m:["经验的","实证的"]},
+      {w:"enable",p:"ɪˈneɪbl",m:["使能够","启用"]},
+      {w:"enclose",p:"ɪnˈkloʊz",m:["围住","附上"]},
+      {w:"encounter",p:"ɪnˈkaʊntər",m:["遇到","遭遇"]},
+      {w:"endeavor",p:"ɪnˈdevər",m:["努力","尽力"]},
+      {w:"endow",p:"ɪnˈdaʊ",m:["赋予","捐赠"]},
+      {w:"endure",p:"ɪnˈdʊr",m:["忍受","持续"]},
+      {w:"energetic",p:"ˌenərˈdʒetɪk",m:["精力充沛的"]},
+      {w:"enforce",p:"ɪnˈfɔːrs",m:["强制执行","实施"]},
+      {w:"engage",p:"ɪnˈɡeɪdʒ",m:["参与","吸引","雇用"]},
+      {w:"enhance",p:"ɪnˈhæns",m:["增强","提高"]},
+      {w:"enlighten",p:"ɪnˈlaɪtn",m:["启发","开导"]},
+      {w:"enormous",p:"ɪˈnɔːrməs",m:["巨大的","庞大的"]},
+      {w:"enrich",p:"ɪnˈrɪtʃ",m:["丰富","充实"]},
+      {w:"enroll",p:"ɪnˈroʊl",m:["注册","登记","入学"]},
+      {w:"ensue",p:"ɪnˈsuː",m:["接着发生","随之而来"]},
+      {w:"ensure",p:"ɪnˈʃʊr",m:["确保","保证"]},
+      {w:"entail",p:"ɪnˈteɪl",m:["需要","必然导致"]},
+      {w:"enterprise",p:"ˈentərpraɪz",m:["企业","事业","进取心"]},
+      {w:"entertain",p:"ˌentərˈteɪn",m:["娱乐","招待","考虑"]},
+      {w:"enthusiastic",p:"ɪnˌθuːziˈæstɪk",m:["热情的","热心的"]},
+      {w:"entitle",p:"ɪnˈtaɪtl",m:["给…权利","给…命名"]},
+      {w:"entity",p:"ˈentəti",m:["实体","存在"]},
+      {w:"entrepreneur",p:"ˌɑːntrəprəˈnɜːr",m:["企业家","创业者"]},
+      {w:"envisage",p:"ɪnˈvɪzɪdʒ",m:["设想","展望"]},
+      {w:"epidemic",p:"ˌepɪˈdemɪk",m:["流行病","流行的"]},
+      {w:"episode",p:"ˈepɪsoʊd",m:["事件","一集","插曲"]},
+      {w:"equivalent",p:"ɪˈkwɪvələnt",m:["等价的","相等的"]},
+      {w:"era",p:"ˈɪrə",m:["时代","纪元"]},
+      {w:"erect",p:"ɪˈrekt",m:["竖立","建立","直立的"]},
+      {w:"erode",p:"ɪˈroʊd",m:["侵蚀","腐蚀"]},
+      {w:"erroneous",p:"ɪˈroʊniəs",m:["错误的","不正确的"]},
+      {w:"erupt",p:"ɪˈrʌpt",m:["爆发","喷发"]},
+      {w:"escalate",p:"ˈeskəleɪt",m:["升级","逐步扩大"]},
+      {w:"essence",p:"ˈesns",m:["本质","精髓","精华"]},
+      {w:"estate",p:"ɪˈsteɪt",m:["庄园","财产","住宅区"]},
+      {w:"esteem",p:"ɪˈstiːm",m:["尊重","敬重"]},
+      {w:"eternal",p:"ɪˈtɜːrnl",m:["永恒的","永久的"]},
+      {w:"evaluate",p:"ɪˈvæljueɪt",m:["评估","评价"]},
+      {w:"evaporate",p:"ɪˈvæpəreɪt",m:["蒸发","消失"]},
+      {w:"evidence",p:"ˈevɪdəns",m:["证据","迹象"]},
+      {w:"evoke",p:"ɪˈvoʊk",m:["唤起","引起"]},
+      {w:"evolution",p:"ˌevəˈluːʃn",m:["进化","演变"]},
+      {w:"exaggerate",p:"ɪɡˈzædʒəreɪt",m:["夸张","夸大"]},
+      {w:"exceed",p:"ɪkˈsiːd",m:["超过","超越"]},
+      {w:"exceptional",p:"ɪkˈsepʃənl",m:["例外的","杰出的"]},
+      {w:"excess",p:"ɪkˈses",m:["过量","过度","超越"]},
+      {w:"execute",p:"ˈeksɪkjuːt",m:["执行","处决"]},
+      {w:"exemplify",p:"ɪɡˈzemplɪfaɪ",m:["举例说明","作为…的例证"]},
+      {w:"exempt",p:"ɪɡˈzempt",m:["免除","豁免"]},
+      {w:"exert",p:"ɪɡˈzɜːrt",m:["施加","运用","努力"]},
+      {w:"exhaust",p:"ɪɡˈzɔːst",m:["耗尽","使筋疲力尽"]},
+      {w:"exhibit",p:"ɪɡˈzɪbɪt",m:["展览","展示","证据"]},
+      {w:"exile",p:"ˈeksaɪl",m:["流放","放逐"]},
+      {w:"expand",p:"ɪkˈspænd",m:["扩展","扩大"]},
+      {w:"expedition",p:"ˌekspəˈdɪʃn",m:["远征","探险队"]},
+      {w:"expel",p:"ɪkˈspel",m:["驱逐","开除"]},
+      {w:"expenditure",p:"ɪkˈspendɪtʃər",m:["支出","花费"]},
+      {w:"expertise",p:"ˌekspɜːrˈtiːz",m:["专门知识","专长"]},
+      {w:"expire",p:"ɪkˈspaɪər",m:["到期","失效","死亡"]},
+      {w:"explicit",p:"ɪkˈsplɪsɪt",m:["明确的","直言的"]},
+      {w:"exploit",p:"ɪkˈsplɔɪt",m:["剥削","利用","开发"]},
+      {w:"explore",p:"ɪkˈsplɔːr",m:["探索","探究"]},
+      {w:"export",p:"ɪkˈspɔːrt",m:["出口","输出"]},
+      {w:"expose",p:"ɪkˈspoʊz",m:["暴露","揭露","使接触"]},
+      {w:"exquisite",p:"ɪkˈskwɪzɪt",m:["精美的","精致的"]},
+      {w:"extend",p:"ɪkˈstend",m:["延伸","扩展","提供"]},
+      {w:"extensive",p:"ɪkˈstensɪv",m:["广泛的","大量的"]},
+      {w:"external",p:"ɪkˈstɜːrnl",m:["外部的","外界的"]},
+      {w:"extinct",p:"ɪkˈstɪŋkt",m:["灭绝的","绝迹的"]},
+      {w:"extinguish",p:"ɪkˈstɪŋɡwɪʃ",m:["熄灭","消灭"]},
+      {w:"extract",p:"ɪkˈstrækt",m:["提取","摘录","拔出"]},
+      {w:"extraordinary",p:"ɪkˈstrɔːrdəneri",m:["非凡的","特别的"]},
+      {w:"extravagant",p:"ɪkˈstrævəɡənt",m:["奢侈的","过度的"]},
+      {w:"extreme",p:"ɪkˈstriːm",m:["极端的","极度的"]},
+      {w:"fabricate",p:"ˈfæbrɪkeɪt",m:["制造","捏造"]},
+      {w:"facilitate",p:"fəˈsɪlɪteɪt",m:["促进","使便利"]},
+      {w:"faculty",p:"ˈfæklti",m:["全体教师","能力","院系"]},
+      {w:"fake",p:"feɪk",m:["假的","赝品","伪造"]},
+      {w:"famine",p:"ˈfæmɪn",m:["饥荒","饥馑"]},
+      {w:"fantasy",p:"ˈfæntəsi",m:["幻想","想象"]},
+      {w:"fascinate",p:"ˈfæsɪneɪt",m:["使着迷","吸引"]},
+      {w:"fatal",p:"ˈfeɪtl",m:["致命的","灾难性的"]},
+      {w:"fatigue",p:"fəˈtiːɡ",m:["疲劳","疲倦"]},
+      {w:"feasible",p:"ˈfiːzəbl",m:["可行的","可能的"]},
+      {w:"feeble",p:"ˈfiːbl",m:["虚弱的","无力的"]},
+      {w:"fertile",p:"ˈfɜːrtl",m:["肥沃的","富饶的"]},
+      {w:"fiction",p:"ˈfɪkʃn",m:["小说","虚构"]},
+      {w:"fierce",p:"fɪrs",m:["凶猛的","激烈的"]},
+      {w:"filter",p:"ˈfɪltər",m:["过滤器","过滤","筛选"]},
+      {w:"finite",p:"ˈfaɪnaɪt",m:["有限的","有限度的"]},
+      {w:"fitting",p:"ˈfɪtɪŋ",m:["合适的","恰当的"]},
+      {w:"fixture",p:"ˈfɪkstʃər",m:["固定装置","固定物"]},
+      {w:"flap",p:"flæp",m:["拍打","飘动","慌乱"]},
+      {w:"flare",p:"fler",m:["闪耀","突然发怒"]},
+      {w:"flaw",p:"flɔː",m:["缺陷","缺点"]},
+      {w:"flee",p:"fliː",m:["逃跑","逃离"]},
+      {w:"flexible",p:"ˈfleksəbl",m:["灵活的","柔韧的"]},
+      {w:"fling",p:"flɪŋ",m:["掷","抛","投身于"]},
+      {w:"flock",p:"flɑːk",m:["群","聚集"]},
+      {w:"flourish",p:"ˈflɜːrɪʃ",m:["繁荣","兴旺"]},
+      {w:"fluctuate",p:"ˈflʌktʃueɪt",m:["波动","起伏"]},
+      {w:"flush",p:"flʌʃ",m:["冲洗","脸红","奔流"]},
+      {w:"flutter",p:"ˈflʌtər",m:["飘动","振翼","颤动"]},
+      {w:"forbid",p:"fərˈbɪd",m:["禁止","不允许"]},
+      {w:"forecast",p:"ˈfɔːrkæst",m:["预测","预报"]},
+      {w:"forge",p:"fɔːrdʒ",m:["锻造","伪造","稳步前进"]},
+      {w:"formidable",p:"ˈfɔːrmɪdəbl",m:["强大的","令人敬畏的"]},
+      {w:"formulate",p:"ˈfɔːrmjuleɪt",m:["制定","确切表达"]},
+      {w:"forthcoming",p:"ˌfɔːrθˈkʌmɪŋ",m:["即将到来的","即将发生的"]},
+      {w:"forum",p:"ˈfɔːrəm",m:["论坛","讨论会"]},
+      {w:"fossil",p:"ˈfɑːsl",m:["化石","老古董"]},
+      {w:"foster",p:"ˈfɔːstər",m:["培养","促进","寄养"]},
+      {w:"fraction",p:"ˈfrækʃn",m:["部分","分数","小部分"]},
+      {w:"fracture",p:"ˈfræktʃər",m:["骨折","断裂"]},
+      {w:"fragile",p:"ˈfrædʒl",m:["脆弱的","易碎的"]},
+      {w:"fragment",p:"ˈfræɡmənt",m:["碎片","片段"]},
+      {w:"fraud",p:"frɔːd",m:["欺诈","骗子"]},
+      {w:"friction",p:"ˈfrɪkʃn",m:["摩擦","冲突"]},
+      {w:"fringe",p:"frɪndʒ",m:["边缘","流苏"]},
+      {w:"frontier",p:"frʌnˈtɪr",m:["边境","前沿"]},
+      {w:"frown",p:"fraʊn",m:["皱眉","不悦"]},
+      {w:"fruitful",p:"ˈfruːtfl",m:["富有成效的"]},
+      {w:"frustrate",p:"ˈfrʌstreɪt",m:["使沮丧","挫败"]},
+      {w:"fulfill",p:"fʊlˈfɪl",m:["实现","完成","满足"]},
+      {w:"function",p:"ˈfʌŋkʃn",m:["功能","作用","运行"]},
+      {w:"fundamental",p:"ˌfʌndəˈmentl",m:["基本的","根本的"]},
+      {w:"furious",p:"ˈfjʊriəs",m:["狂怒的","猛烈的"]},
+      {w:"furnish",p:"ˈfɜːrnɪʃ",m:["提供","配备家具"]},
+      {w:"fuss",p:"fʌs",m:["大惊小怪","忙乱"]},
+      {w:"galaxy",p:"ˈɡæləksi",m:["星系","银河"]},
+      {w:"gamble",p:"ˈɡæmbl",m:["赌博","冒险"]},
+      {w:"gaze",p:"ɡeɪz",m:["凝视","注视"]},
+      {w:"generalize",p:"ˈdʒenrəlaɪz",m:["概括","推广"]},
+      {w:"generate",p:"ˈdʒenəreɪt",m:["产生","生成"]},
+      {w:"generous",p:"ˈdʒenərəs",m:["慷慨的","大方的"]},
+      {w:"genetic",p:"dʒəˈnetɪk",m:["基因的","遗传的"]},
+      {w:"genius",p:"ˈdʒiːniəs",m:["天才","天赋"]},
+      {w:"genuine",p:"ˈdʒenjuɪn",m:["真正的","真诚的"]},
+      {w:"gesture",p:"ˈdʒestʃər",m:["手势","姿态"]},
+      {w:"gigantic",p:"dʒaɪˈɡæntɪk",m:["巨大的","庞大的"]},
+      {w:"glamour",p:"ˈɡlæmər",m:["魅力","魔力"]},
+      {w:"glare",p:"ɡler",m:["强光","怒视","炫光"]},
+      {w:"gleam",p:"ɡliːm",m:["微光","闪光"]},
+      {w:"glide",p:"ɡlaɪd",m:["滑行","滑翔"]},
+      {w:"glimpse",p:"ɡlɪmps",m:["一瞥","瞥见"]},
+      {w:"glitter",p:"ˈɡlɪtər",m:["闪闪发光","光彩"]},
+      {w:"gloomy",p:"ˈɡluːmi",m:["阴暗的","忧郁的"]},
+      {w:"gorgeous",p:"ˈɡɔːrdʒəs",m:["华丽的","极好的"]},
+      {w:"gossip",p:"ˈɡɑːsɪp",m:["流言蜚语","闲聊"]},
+      {w:"govern",p:"ˈɡʌvərn",m:["统治","管理","支配"]},
+      {w:"grace",p:"ɡreɪs",m:["优雅","恩典","体面"]},
+      {w:"gracious",p:"ˈɡreɪʃəs",m:["亲切的","仁慈的"]},
+      {w:"gradual",p:"ˈɡrædʒuəl",m:["逐渐的","渐进的"]},
+      {w:"grant",p:"ɡrænt",m:["授予","同意","拨款"]},
+      {w:"graphic",p:"ˈɡræfɪk",m:["图表的","生动的"]},
+      {w:"grasp",p:"ɡræsp",m:["抓住","理解"]},
+      {w:"grave",p:"ɡreɪv",m:["严重的","严肃的","坟墓"]},
+      {w:"graze",p:"ɡreɪz",m:["吃草","擦伤"]},
+      {w:"grease",p:"ɡriːs",m:["油脂","润滑油"]},
+      {w:"grief",p:"ɡriːf",m:["悲痛","悲伤"]},
+      {w:"grieve",p:"ɡriːv",m:["使悲伤","悲痛"]},
+      {w:"grim",p:"ɡrɪm",m:["严峻的","冷酷的"]},
+      {w:"grin",p:"ɡrɪn",m:["咧嘴笑","露齿笑"]},
+      {w:"grind",p:"ɡraɪnd",m:["磨碎","折磨","苦干"]},
+      {w:"grip",p:"ɡrɪp",m:["紧握","抓住","控制"]},
+      {w:"groan",p:"ɡroʊn",m:["呻吟","叹息"]},
+      {w:"grope",p:"ɡroʊp",m:["摸索","探索"]},
+      {w:"gross",p:"ɡroʊs",m:["总的","严重的","令人恶心的"]},
+      {w:"guarantee",p:"ˌɡærənˈtiː",m:["保证","担保"]},
+      {w:"guardian",p:"ˈɡɑːrdiən",m:["监护人","守护者"]},
+      {w:"guideline",p:"ˈɡaɪdlaɪn",m:["指导方针","准则"]},
+    ]
+  },
+  kaoyan: {
+    name: '考研',
+    icon: '📙',
+    words: [
+      {w:"abide",p:"əˈbaɪd",m:["遵守","忍受"]},
+      {w:"abstract",p:"ˈæbstrækt",m:["抽象的","摘要","提取"]},
+      {w:"abuse",p:"əˈbjuːs",m:["滥用","虐待","辱骂"]},
+      {w:"accelerate",p:"əkˈseləreɪt",m:["加速","促进"]},
+      {w:"accessory",p:"əkˈsesəri",m:["配件","从犯","附属的"]},
+      {w:"accord",p:"əˈkɔːrd",m:["协议","一致","给予"]},
+      {w:"account",p:"əˈkaʊnt",m:["账户","说明","解释"]},
+      {w:"accumulate",p:"əˈkjuːmjəleɪt",m:["积累","积聚"]},
+      {w:"accuse",p:"əˈkjuːz",m:["指控","指责"]},
+      {w:"accustom",p:"əˈkʌstəm",m:["使习惯","使适应"]},
+      {w:"acquaintance",p:"əˈkweɪntəns",m:["熟人","相识","了解"]},
+      {w:"activate",p:"ˈæktɪveɪt",m:["激活","启动"]},
+      {w:"adapt",p:"əˈdæpt",m:["适应","改编"]},
+      {w:"address",p:"əˈdres",m:["地址","演讲","处理"]},
+      {w:"adjoin",p:"əˈdʒɔɪn",m:["毗邻","连接"]},
+      {w:"adjust",p:"əˈdʒʌst",m:["调整","适应"]},
+      {w:"admission",p:"ədˈmɪʃn",m:["承认","准许进入","入场费"]},
+      {w:"adopt",p:"əˈdɑːpt",m:["采用","收养","通过"]},
+      {w:"advent",p:"ˈædvent",m:["到来","出现"]},
+      {w:"affirm",p:"əˈfɜːrm",m:["肯定","断言","证实"]},
+      {w:"agenda",p:"əˈdʒendə",m:["议程","日程"]},
+      {w:"agitate",p:"ˈædʒɪteɪt",m:["鼓动","煽动","搅动"]},
+      {w:"allege",p:"əˈledʒ",m:["声称","指控"]},
+      {w:"alleviate",p:"əˈliːvieɪt",m:["减轻","缓解"]},
+      {w:"allocate",p:"ˈæləkeɪt",m:["分配","拨出"]},
+      {w:"alloy",p:"ˈælɔɪ",m:["合金","融合"]},
+      {w:"alternate",p:"ˈɔːltərneɪt",m:["交替","轮流"]},
+      {w:"amaze",p:"əˈmeɪz",m:["使惊奇","使惊愕"]},
+      {w:"ambition",p:"æmˈbɪʃn",m:["雄心","抱负","野心"]},
+      {w:"amend",p:"əˈmend",m:["修改","修订"]},
+      {w:"amuse",p:"əˈmjuːz",m:["娱乐","逗乐"]},
+      {w:"anchor",p:"ˈæŋkər",m:["锚","靠山","固定"]},
+      {w:"annoy",p:"əˈnɔɪ",m:["使烦恼","打扰"]},
+      {w:"annual",p:"ˈænjuəl",m:["年度的","年刊"]},
+      {w:"apparent",p:"əˈpærənt",m:["明显的","表面上的"]},
+      {w:"appeal",p:"əˈpiːl",m:["呼吁","吸引","上诉"]},
+      {w:"appetite",p:"ˈæpɪtaɪt",m:["胃口","食欲","爱好"]},
+      {w:"appliance",p:"əˈplaɪəns",m:["电器","器具"]},
+      {w:"appraisal",p:"əˈpreɪzl",m:["评估","评价"]},
+      {w:"appreciate",p:"əˈpriːʃieɪt",m:["欣赏","感激","领会"]},
+      {w:"approach",p:"əˈproʊtʃ",m:["方法","接近","处理"]},
+      {w:"appropriate",p:"əˈproʊpriət",m:["适当的","拨款"]},
+      {w:"approve",p:"əˈpruːv",m:["批准","认可"]},
+      {w:"approximate",p:"əˈprɑːksɪmət",m:["近似的","接近"]},
+      {w:"arbitrary",p:"ˈɑːrbɪtreri",m:["武断的","任意的"]},
+      {w:"argue",p:"ˈɑːrɡjuː",m:["争论","论证"]},
+      {w:"array",p:"əˈreɪ",m:["数组","阵列","排列"]},
+      {w:"arrogant",p:"ˈærəɡənt",m:["傲慢的","自大的"]},
+      {w:"artificial",p:"ˌɑːrtɪˈfɪʃl",m:["人工的","人造的","虚伪的"]},
+      {w:"ascertain",p:"ˌæsərˈteɪn",m:["确定","查明"]},
+      {w:"ascribe",p:"əˈskraɪb",m:["归因于","归咎于"]},
+      {w:"assemble",p:"əˈsembl",m:["集合","组装"]},
+      {w:"assess",p:"əˈses",m:["评估","评定"]},
+      {w:"assign",p:"əˈsaɪn",m:["分配","指派"]},
+      {w:"assimilate",p:"əˈsɪməleɪt",m:["同化","吸收","理解"]},
+      {w:"associate",p:"əˈsoʊʃieɪt",m:["联系","关联","同事"]},
+      {w:"assume",p:"əˈsuːm",m:["假设","承担","呈现"]},
+      {w:"assurance",p:"əˈʃʊrəns",m:["保证","保险","自信"]},
+      {w:"astronomy",p:"əˈstrɑːnəmi",m:["天文学"]},
+      {w:"attach",p:"əˈtætʃ",m:["附上","系","依恋"]},
+      {w:"attendance",p:"əˈtendəns",m:["出席","参加"]},
+      {w:"attribute",p:"əˈtrɪbjuːt",m:["属性","归因于"]},
+      {w:"audit",p:"ˈɔːdɪt",m:["审计","旁听"]},
+      {w:"augment",p:"ɔːɡˈment",m:["增加","扩大"]},
+      {w:"authority",p:"əˈθɔːrəti",m:["权威","当局","权力"]},
+      {w:"automation",p:"ˌɔːtəˈmeɪʃn",m:["自动化"]},
+      {w:"auxiliary",p:"ɔːɡˈzɪliəri",m:["辅助的","备用的"]},
+      {w:"avail",p:"əˈveɪl",m:["有益于","效用"]},
+      {w:"avenue",p:"ˈævənuː",m:["大道","途径"]},
+      {w:"bankrupt",p:"ˈbæŋkrʌpt",m:["破产的","破产者"]},
+      {w:"barrier",p:"ˈbæriər",m:["障碍","屏障"]},
+      {w:"beam",p:"biːm",m:["横梁","光束","笑容满面"]},
+      {w:"behalf",p:"bɪˈhæf",m:["代表","利益"]},
+      {w:"behave",p:"bɪˈheɪv",m:["行为","表现","举止"]},
+      {w:"bewilder",p:"bɪˈwɪldər",m:["使困惑","使迷惑"]},
+      {w:"bias",p:"ˈbaɪəs",m:["偏见","偏向"]},
+      {w:"bibliography",p:"ˌbɪbliˈɑːɡrəfi",m:["参考书目","文献"]},
+      {w:"bid",p:"bɪd",m:["出价","投标","努力"]},
+      {w:"bizarre",p:"bɪˈzɑːr",m:["奇怪的","怪异的"]},
+      {w:"blaze",p:"bleɪz",m:["火焰","熊熊燃烧"]},
+      {w:"blend",p:"blend",m:["混合","融合"]},
+      {w:"bless",p:"bles",m:["祝福","保佑"]},
+      {w:"bloom",p:"bluːm",m:["开花","盛开的","繁荣"]},
+      {w:"blueprint",p:"ˈbluːprɪnt",m:["蓝图","计划"]},
+      {w:"blunder",p:"ˈblʌndər",m:["错误","失误"]},
+      {w:"blunt",p:"blʌnt",m:["钝的","直率的"]},
+      {w:"bold",p:"boʊld",m:["大胆的","粗体的"]},
+      {w:"bonus",p:"ˈboʊnəs",m:["奖金","红利","额外的好处"]},
+      {w:"boom",p:"buːm",m:["繁荣","激增","轰鸣"]},
+      {w:"bore",p:"bɔːr",m:["使厌烦","钻孔"]},
+      {w:"bound",p:"baʊnd",m:["必然的","受约束的","跳跃"]},
+      {w:"breadth",p:"bredθ",m:["宽度","广度"]},
+      {w:"breed",p:"briːd",m:["品种","繁殖","培养"]},
+      {w:"bribe",p:"braɪb",m:["贿赂","行贿"]},
+      {w:"brisk",p:"brɪsk",m:["轻快的","活泼的","兴隆的"]},
+      {w:"bruise",p:"bruːz",m:["瘀伤","挫伤"]},
+      {w:"brutal",p:"ˈbruːtl",m:["残忍的","野蛮的"]},
+      {w:"bubble",p:"ˈbʌbl",m:["气泡","泡沫","冒泡"]},
+      {w:"budget",p:"ˈbʌdʒɪt",m:["预算","经费"]},
+      {w:"bulletin",p:"ˈbʊlətɪn",m:["公告","公报"]},
+      {w:"bump",p:"bʌmp",m:["碰撞","肿块"]},
+      {w:"bundle",p:"ˈbʌndl",m:["捆","束","包"]},
+      {w:"bureaucracy",p:"bjʊˈrɑːkrəsi",m:["官僚机构","官僚主义"]},
+      {w:"calculate",p:"ˈkælkjuleɪt",m:["计算","估计","打算"]},
+      {w:"campaign",p:"kæmˈpeɪn",m:["运动","战役","竞选活动"]},
+      {w:"cancel",p:"ˈkænsl",m:["取消","撤销"]},
+      {w:"capacity",p:"kəˈpæsəti",m:["容量","能力","身份"]},
+      {w:"captive",p:"ˈkæptɪv",m:["俘虏","被迷住的"]},
+      {w:"cardinal",p:"ˈkɑːrdɪnl",m:["主要的","基本的","红衣主教"]},
+      {w:"career",p:"kəˈrɪr",m:["职业","生涯","事业"]},
+      {w:"cargo",p:"ˈkɑːrɡoʊ",m:["货物","船货"]},
+      {w:"cast",p:"kæst",m:["投","铸造","角色"]},
+      {w:"casual",p:"ˈkæʒuəl",m:["随便的","偶然的","临时的"]},
+      {w:"casualty",p:"ˈkæʒuəlti",m:["伤亡","受害者"]},
+      {w:"category",p:"ˈkætəɡɔːri",m:["类别","种类"]},
+      {w:"caution",p:"ˈkɔːʃn",m:["谨慎","警告"]},
+      {w:"cease",p:"siːs",m:["停止","终止"]},
+      {w:"cement",p:"sɪˈment",m:["水泥","巩固","加强"]},
+      {w:"census",p:"ˈsensəs",m:["人口普查","统计"]},
+      {w:"certify",p:"ˈsɜːrtɪfaɪ",m:["证明","认证"]},
+      {w:"characterize",p:"ˈkærəktəraɪz",m:["以…为特征","描述"]},
+      {w:"charm",p:"tʃɑːrm",m:["魅力","吸引力","迷人"]},
+      {w:"chase",p:"tʃeɪs",m:["追逐","追求"]},
+      {w:"cherish",p:"ˈtʃerɪʃ",m:["珍爱","怀有"]},
+      {w:"chip",p:"tʃɪp",m:["芯片","碎片","削"]},
+      {w:"choke",p:"tʃoʊk",m:["窒息","噎住","阻塞"]},
+      {w:"chronic",p:"ˈkrɑːnɪk",m:["慢性的","长期的"]},
+      {w:"circuit",p:"ˈsɜːrkɪt",m:["电路","环路","巡回"]},
+      {w:"circumstance",p:"ˈsɜːrkəmstæns",m:["环境","情况","境遇"]},
+      {w:"cite",p:"saɪt",m:["引用","引证"]},
+      {w:"civil",p:"ˈsɪvl",m:["民用的","公民的","文明的"]},
+      {w:"claim",p:"kleɪm",m:["声称","要求","索赔"]},
+      {w:"clarify",p:"ˈklærəfaɪ",m:["澄清","阐明"]},
+      {w:"clash",p:"klæʃ",m:["冲突","碰撞"]},
+      {w:"clause",p:"klɔːz",m:["条款","从句"]},
+      {w:"clergy",p:"ˈklɜːrdʒi",m:["神职人员","牧师"]},
+      {w:"cling",p:"klɪŋ",m:["坚持","粘着","紧抓"]},
+      {w:"clue",p:"kluː",m:["线索","提示"]},
+      {w:"cluster",p:"ˈklʌstər",m:["簇","群","聚集"]},
+      {w:"coach",p:"koʊtʃ",m:["教练","指导","训练"]},
+      {w:"coalition",p:"ˌkoʊəˈlɪʃn",m:["联盟","联合"]},
+      {w:"code",p:"koʊd",m:["代码","密码","法规"]},
+      {w:"cognitive",p:"ˈkɑːɡnətɪv",m:["认知的","认识的"]},
+      {w:"coherent",p:"koʊˈhɪrənt",m:["连贯的","一致的"]},
+      {w:"coincide",p:"ˌkoʊɪnˈsaɪd",m:["同时发生","巧合"]},
+      {w:"collaborate",p:"kəˈlæbəreɪt",m:["合作","协作"]},
+      {w:"collapse",p:"kəˈlæps",m:["倒塌","崩溃"]},
+      {w:"colleague",p:"ˈkɑːliːɡ",m:["同事","同僚"]},
+      {w:"combat",p:"ˈkɑːmbæt",m:["战斗","与…斗争"]},
+      {w:"combine",p:"kəmˈbaɪn",m:["结合","联合","组合"]},
+      {w:"command",p:"kəˈmænd",m:["命令","指挥","掌握"]},
+      {w:"commemorate",p:"kəˈmeməreɪt",m:["纪念","庆祝"]},
+      {w:"commend",p:"kəˈmend",m:["表扬","推荐"]},
+      {w:"comment",p:"ˈkɑːment",m:["评论","意见"]},
+      {w:"commerce",p:"ˈkɑːmɜːrs",m:["商业","贸易"]},
+      {w:"commission",p:"kəˈmɪʃn",m:["委员会","佣金","委托"]},
+      {w:"commit",p:"kəˈmɪt",m:["承诺","犯罪","投入"]},
+      {w:"commodity",p:"kəˈmɑːdəti",m:["商品","货物"]},
+      {w:"communicate",p:"kəˈmjuːnɪkeɪt",m:["交流","传达","沟通"]},
+      {w:"community",p:"kəˈmjuːnəti",m:["社区","社会","团体"]},
+      {w:"commute",p:"kəˈmjuːt",m:["通勤","减刑"]},
+      {w:"comparable",p:"ˈkɑːmpərəbl",m:["可比较的","类似的"]},
+      {w:"compass",p:"ˈkʌmpəs",m:["指南针","罗盘","范围"]},
+      {w:"compatible",p:"kəmˈpætəbl",m:["兼容的","能共处的"]},
+      {w:"compel",p:"kəmˈpel",m:["强迫","迫使"]},
+      {w:"compensate",p:"ˈkɑːmpenseɪt",m:["补偿","赔偿"]},
+      {w:"compile",p:"kəmˈpaɪl",m:["编纂","编译"]},
+      {w:"complement",p:"ˈkɑːmplɪment",m:["补充","补足物"]},
+      {w:"complex",p:"kəmˈpleks",m:["复杂的","综合体"]},
+      {w:"complicate",p:"ˈkɑːmplɪkeɪt",m:["使复杂化"]},
+      {w:"comply",p:"kəmˈplaɪ",m:["遵守","服从"]},
+      {w:"component",p:"kəmˈpoʊnənt",m:["组件","成分","组成部分"]},
+      {w:"compose",p:"kəmˈpoʊz",m:["组成","创作","作曲"]},
+      {w:"comprehend",p:"ˌkɑːmprɪˈhend",m:["理解","包含"]},
+      {w:"comprise",p:"kəmˈpraɪz",m:["包含","由…组成"]},
+      {w:"compromise",p:"ˈkɑːmprəmaɪz",m:["妥协","折中","危及"]},
+      {w:"conceal",p:"kənˈsiːl",m:["隐藏","隐瞒"]},
+      {w:"concede",p:"kənˈsiːd",m:["承认","让步"]},
+      {w:"conceive",p:"kənˈsiːv",m:["构想","怀孕","认为"]},
+      {w:"concentrate",p:"ˈkɑːnsntreɪt",m:["集中","浓缩","专注"]},
+      {w:"conception",p:"kənˈsepʃn",m:["概念","构想","怀孕"]},
+      {w:"concession",p:"kənˈseʃn",m:["让步","特许权"]},
+      {w:"concise",p:"kənˈsaɪs",m:["简明的","简洁的"]},
+      {w:"conclude",p:"kənˈkluːd",m:["总结","结束","断定"]},
+      {w:"condemn",p:"kənˈdem",m:["谴责","判刑"]},
+      {w:"condense",p:"kənˈdens",m:["压缩","浓缩"]},
+      {w:"conduct",p:"ˈkɑːndʌkt",m:["行为","进行","指挥"]},
+      {w:"confer",p:"kənˈfɜːr",m:["商讨","授予"]},
+      {w:"confess",p:"kənˈfes",m:["承认","坦白"]},
+      {w:"confidence",p:"ˈkɑːnfɪdəns",m:["信心","信任","机密"]},
+      {w:"confine",p:"kənˈfaɪn",m:["限制","局限于"]},
+      {w:"confirm",p:"kənˈfɜːrm",m:["确认","证实"]},
+      {w:"conflict",p:"ˈkɑːnflɪkt",m:["冲突","矛盾","战斗"]},
+      {w:"conform",p:"kənˈfɔːrm",m:["遵守","符合"]},
+      {w:"confront",p:"kənˈfrʌnt",m:["面对","对抗"]},
+      {w:"conscience",p:"ˈkɑːnʃəns",m:["良心","良知"]},
+      {w:"conscious",p:"ˈkɑːnʃəs",m:["有意识的","神志清醒的"]},
+      {w:"consent",p:"kənˈsent",m:["同意","许可"]},
+      {w:"consequence",p:"ˈkɑːnsɪkwens",m:["后果","结果","重要性"]},
+      {w:"conserve",p:"kənˈsɜːrv",m:["保存","节约"]},
+      {w:"consist",p:"kənˈsɪst",m:["由…组成","在于"]},
+      {w:"consistent",p:"kənˈsɪstənt",m:["一致的","始终如一的"]},
+      {w:"consolidate",p:"kənˈsɑːlɪdeɪt",m:["巩固","加强","合并"]},
+      {w:"constant",p:"ˈkɑːnstənt",m:["不断的","常数","恒定的"]},
+      {w:"constitute",p:"ˈkɑːnstɪtuːt",m:["构成","组成"]},
+      {w:"constrain",p:"kənˈstreɪn",m:["限制","约束"]},
+      {w:"construct",p:"kənˈstrʌkt",m:["构建","建设","构造"]},
+      {w:"consult",p:"kənˈsʌlt",m:["咨询","请教","查阅"]},
+      {w:"consume",p:"kənˈsuːm",m:["消费","消耗"]},
+      {w:"contact",p:"ˈkɑːntækt",m:["联系","接触","联络人"]},
+      {w:"contaminate",p:"kənˈtæmɪneɪt",m:["污染","玷污"]},
+      {w:"contemplate",p:"ˈkɑːntəmpleɪt",m:["思考","沉思","凝视"]},
+      {w:"contemporary",p:"kənˈtempəreri",m:["当代的","同时代的"]},
+      {w:"contempt",p:"kənˈtempt",m:["蔑视","轻视"]},
+      {w:"contend",p:"kənˈtend",m:["竞争","争斗","主张"]},
+      {w:"context",p:"ˈkɑːntekst",m:["上下文","背景","语境"]},
+      {w:"contract",p:"ˈkɑːntrækt",m:["合同","收缩","感染"]},
+      {w:"contradict",p:"ˌkɑːntrəˈdɪkt",m:["矛盾","反驳"]},
+      {w:"contrary",p:"ˈkɑːntreri",m:["相反的","对立的"]},
+      {w:"contrast",p:"ˈkɑːntræst",m:["对比","对照","差异"]},
+      {w:"contribute",p:"kənˈtrɪbjuːt",m:["贡献","捐献","投稿"]},
+      {w:"controversy",p:"ˈkɑːntrəvɜːrsi",m:["争议","争论"]},
+      {w:"convenient",p:"kənˈviːniənt",m:["方便的","便利的"]},
+      {w:"convention",p:"kənˈvenʃn",m:["大会","惯例","公约"]},
+      {w:"convert",p:"kənˈvɜːrt",m:["转换","转变","改变信仰"]},
+      {w:"convey",p:"kənˈveɪ",m:["传达","运送"]},
+      {w:"convince",p:"kənˈvɪns",m:["说服","使确信"]},
+      {w:"cooperate",p:"koʊˈɑːpəreɪt",m:["合作","协作"]},
+      {w:"coordinate",p:"koʊˈɔːrdɪneɪt",m:["协调","坐标"]},
+      {w:"cope",p:"koʊp",m:["应对","处理"]},
+      {w:"core",p:"kɔːr",m:["核心","精髓"]},
+      {w:"corporate",p:"ˈkɔːrpərət",m:["公司的","法人的"]},
+      {w:"correspond",p:"ˌkɔːrəˈspɑːnd",m:["符合","对应","通信"]},
+      {w:"corrupt",p:"kəˈrʌpt",m:["腐败的","贪污的","使腐化"]},
+      {w:"counsel",p:"ˈkaʊnsl",m:["法律顾问","忠告"]},
+      {w:"crack",p:"kræk",m:["裂缝","破解","发出爆裂声"]},
+      {w:"craft",p:"kræft",m:["工艺","手艺","航天器"]},
+      {w:"crash",p:"kræʃ",m:["碰撞","崩溃","坠毁"]},
+      {w:"credit",p:"ˈkredɪt",m:["信用","学分","归功于"]},
+      {w:"criminal",p:"ˈkrɪmɪnl",m:["罪犯","犯罪的"]},
+      {w:"crisis",p:"ˈkraɪsɪs",m:["危机","紧要关头"]},
+      {w:"criterion",p:"kraɪˈtɪriən",m:["标准","准则"]},
+      {w:"critical",p:"ˈkrɪtɪkl",m:["批评的","关键的","危急的"]},
+      {w:"crude",p:"kruːd",m:["粗糙的","天然的","粗鲁的"]},
+      {w:"cultivate",p:"ˈkʌltɪveɪt",m:["培养","耕作","建立"]},
+      {w:"curb",p:"kɜːrb",m:["抑制","控制","路边"]},
+      {w:"curiosity",p:"ˌkjʊriˈɑːsəti",m:["好奇心","珍品"]},
+      {w:"currency",p:"ˈkɜːrənsi",m:["货币","通货"]},
+      {w:"debate",p:"dɪˈbeɪt",m:["辩论","争论"]},
+      {w:"decay",p:"dɪˈkeɪ",m:["腐烂","衰退"]},
+      {w:"deceive",p:"dɪˈsiːv",m:["欺骗","蒙骗"]},
+      {w:"decent",p:"ˈdiːsnt",m:["体面的","得体的","不错的"]},
+      {w:"declaration",p:"ˌdekləˈreɪʃn",m:["宣言","声明"]},
+      {w:"decline",p:"dɪˈklaɪn",m:["下降","衰退","谢绝"]},
+      {w:"decorate",p:"ˈdekəreɪt",m:["装饰","装潢"]},
+      {w:"decrease",p:"dɪˈkriːs",m:["减少","降低"]},
+      {w:"dedicate",p:"ˈdedɪkeɪt",m:["致力于","奉献"]},
+      {w:"deem",p:"diːm",m:["认为","视为"]},
+      {w:"defect",p:"ˈdiːfekt",m:["缺陷","缺点"]},
+      {w:"deficiency",p:"dɪˈfɪʃnsi",m:["缺乏","不足","缺陷"]},
+      {w:"define",p:"dɪˈfaɪn",m:["定义","界定"]},
+      {w:"defy",p:"dɪˈfaɪ",m:["违抗","藐视","挑战"]},
+      {w:"degenerate",p:"dɪˈdʒenəreɪt",m:["退化","恶化"]},
+      {w:"delegate",p:"ˈdelɪɡət",m:["代表","委派"]},
+      {w:"deliberate",p:"dɪˈlɪbərət",m:["故意的","深思熟虑的"]},
+      {w:"delicate",p:"ˈdelɪkət",m:["精致的","微妙的","脆弱的"]},
+      {w:"deliver",p:"dɪˈlɪvər",m:["投递","发表","交付"]},
+      {w:"demonstrate",p:"ˈdemənstreɪt",m:["证明","演示","示威"]},
+      {w:"denote",p:"dɪˈnoʊt",m:["表示","意味着"]},
+      {w:"dense",p:"dens",m:["密集的","稠密的"]},
+      {w:"depict",p:"dɪˈpɪkt",m:["描绘","描述"]},
+      {w:"deposit",p:"dɪˈpɑːzɪt",m:["存款","押金","沉积"]},
+      {w:"depress",p:"dɪˈpres",m:["使沮丧","使萧条","压下"]},
+      {w:"derive",p:"dɪˈraɪv",m:["源自","获得"]},
+      {w:"descend",p:"dɪˈsend",m:["下降","遗传","降临"]},
+      {w:"despise",p:"dɪˈspaɪz",m:["鄙视","轻视"]},
+      {w:"despite",p:"dɪˈspaɪt",m:["尽管","不管"]},
+      {w:"destination",p:"ˌdestɪˈneɪʃn",m:["目的地","终点"]},
+      {w:"destiny",p:"ˈdestəni",m:["命运","天命"]},
+      {w:"detach",p:"dɪˈtætʃ",m:["分离","拆下","派遣"]},
+      {w:"detect",p:"dɪˈtekt",m:["检测","发现","探测"]},
+      {w:"deteriorate",p:"dɪˈtɪriəreɪt",m:["恶化","变坏"]},
+      {w:"device",p:"dɪˈvaɪs",m:["设备","装置","手段"]},
+      {w:"devise",p:"dɪˈvaɪz",m:["设计","发明","想出"]},
+      {w:"devote",p:"dɪˈvoʊt",m:["致力于","奉献"]},
+      {w:"diagnose",p:"ˌdaɪəɡˈnoʊs",m:["诊断","判断"]},
+      {w:"differ",p:"ˈdɪfər",m:["不同","有差异"]},
+      {w:"digest",p:"daɪˈdʒest",m:["消化","理解","摘要"]},
+      {w:"dilemma",p:"dɪˈlemə",m:["困境","进退两难"]},
+      {w:"diligent",p:"ˈdɪlɪdʒənt",m:["勤奋的","勤勉的"]},
+      {w:"diminish",p:"dɪˈmɪnɪʃ",m:["减少","缩小"]},
+      {w:"discard",p:"dɪˈskɑːrd",m:["丢弃","抛弃"]},
+      {w:"discern",p:"dɪˈsɜːrn",m:["辨别","识别"]},
+      {w:"discharge",p:"dɪsˈtʃɑːrdʒ",m:["释放","解雇","放电"]},
+      {w:"discipline",p:"ˈdɪsəplɪn",m:["纪律","学科","训练"]},
+      {w:"disclose",p:"dɪsˈkloʊz",m:["揭露","公开"]},
+      {w:"discount",p:"ˈdɪskaʊnt",m:["折扣","贴现"]},
+      {w:"discourse",p:"ˈdɪskɔːrs",m:["话语","论述","演讲"]},
+      {w:"discreet",p:"dɪˈskriːt",m:["谨慎的","小心的"]},
+      {w:"discrepancy",p:"dɪsˈkrepənsi",m:["差异","不一致"]},
+      {w:"disgust",p:"dɪsˈɡʌst",m:["厌恶","反感"]},
+      {w:"dismay",p:"dɪsˈmeɪ",m:["惊慌","沮丧"]},
+      {w:"disperse",p:"dɪˈspɜːrs",m:["分散","散开"]},
+      {w:"displace",p:"dɪsˈpleɪs",m:["取代","置换","使流离失所"]},
+      {w:"dispose",p:"dɪˈspoʊz",m:["处理","安排","处置"]},
+      {w:"dispute",p:"dɪˈspjuːt",m:["争议","争论"]},
+      {w:"dissolve",p:"dɪˈzɑːlv",m:["溶解","解散","解除"]},
+      {w:"distinct",p:"dɪˈstɪŋkt",m:["明显的","独特的"]},
+      {w:"distinguish",p:"dɪˈstɪŋɡwɪʃ",m:["区分","辨别"]},
+      {w:"distort",p:"dɪˈstɔːrt",m:["扭曲","歪曲"]},
+      {w:"distract",p:"dɪˈstrækt",m:["分散","使分心"]},
+      {w:"distribute",p:"dɪˈstrɪbjuːt",m:["分配","分发","分布"]},
+      {w:"diverse",p:"daɪˈvɜːrs",m:["多样的","不同的"]},
+      {w:"divert",p:"daɪˈvɜːrt",m:["转移","使转向"]},
+      {w:"domestic",p:"dəˈmestɪk",m:["国内的","家庭的","驯养的"]},
+      {w:"dominate",p:"ˈdɑːmɪneɪt",m:["主导","支配"]},
+      {w:"donate",p:"ˈdoʊneɪt",m:["捐赠","捐献"]},
+      {w:"draft",p:"dræft",m:["草稿","草案","起草"]},
+      {w:"drain",p:"dreɪn",m:["排水","消耗","耗尽"]},
+      {w:"drama",p:"ˈdrɑːmə",m:["戏剧","戏剧性事件"]},
+      {w:"drastic",p:"ˈdræstɪk",m:["激烈的","极端的"]},
+      {w:"dread",p:"dred",m:["恐惧","害怕"]},
+      {w:"drift",p:"drɪft",m:["漂移","漂流","趋势"]},
+      {w:"drought",p:"draʊt",m:["干旱","旱灾"]},
+      {w:"drown",p:"draʊn",m:["淹死","淹没"]},
+      {w:"dubious",p:"ˈduːbiəs",m:["可疑的","不确定的"]},
+      {w:"dumb",p:"dʌm",m:["哑的","愚蠢的"]},
+      {w:"dump",p:"dʌmp",m:["倾倒","抛弃","垃圾场"]},
+      {w:"durable",p:"ˈdʊrəbl",m:["耐用的","持久的"]},
+      {w:"dwelling",p:"ˈdwelɪŋ",m:["住所","住宅"]},
+      {w:"dynamic",p:"daɪˈnæmɪk",m:["动态的","有活力的"]},
+      {w:"earnest",p:"ˈɜːrnɪst",m:["认真的","诚挚的"]},
+      {w:"ease",p:"iːz",m:["容易","舒适","缓解"]},
+      {w:"ebb",p:"eb",m:["退潮","衰退"]},
+      {w:"eccentric",p:"ɪkˈsentrɪk",m:["古怪的","怪人"]},
+      {w:"echo",p:"ˈekoʊ",m:["回声","共鸣","重复"]},
+      {w:"eclipse",p:"ɪˈklɪps",m:["日食","月食","黯然失色"]},
+      {w:"ecology",p:"iˈkɑːlədʒi",m:["生态学"]},
+      {w:"edible",p:"ˈedəbl",m:["可食用的"]},
+      {w:"ego",p:"ˈiːɡoʊ",m:["自我","自尊"]},
+      {w:"elaborate",p:"ɪˈlæbərət",m:["精心制作的","详细阐述"]},
+      {w:"elapse",p:"ɪˈlæps",m:["流逝","过去"]},
+      {w:"elbow",p:"ˈelboʊ",m:["肘","用肘推"]},
+      {w:"elderly",p:"ˈeldərli",m:["年长的","上了年纪的"]},
+      {w:"elect",p:"ɪˈlekt",m:["选举","选择"]},
+      {w:"elegant",p:"ˈelɪɡənt",m:["优雅的","精致的"]},
+      {w:"element",p:"ˈelɪmənt",m:["元素","要素","成分"]},
+      {w:"elevate",p:"ˈelɪveɪt",m:["提升","抬高"]},
+      {w:"elicit",p:"iˈlɪsɪt",m:["引出","探出"]},
+      {w:"eligible",p:"ˈelɪdʒəbl",m:["有资格的","合适的"]},
+      {w:"eliminate",p:"ɪˈlɪmɪneɪt",m:["消除","淘汰"]},
+      {w:"elite",p:"eɪˈliːt",m:["精英","上层人士"]},
+      {w:"eloquent",p:"ˈeləkwənt",m:["雄辩的","有口才的"]},
+      {w:"embark",p:"ɪmˈbɑːrk",m:["上船","着手","开始"]},
+      {w:"embarrass",p:"ɪmˈbærəs",m:["使尴尬","使为难"]},
+      {w:"embassy",p:"ˈembəsi",m:["大使馆"]},
+      {w:"embed",p:"ɪmˈbed",m:["嵌入","植入"]},
+      {w:"embody",p:"ɪmˈbɑːdi",m:["体现","包含"]},
+      {w:"embrace",p:"ɪmˈbreɪs",m:["拥抱","包含","欣然接受"]},
+      {w:"emerge",p:"iˈmɜːrdʒ",m:["出现","浮现"]},
+      {w:"emigrate",p:"ˈemɪɡreɪt",m:["移民","移居"]},
+      {w:"eminent",p:"ˈemɪnənt",m:["杰出的","卓越的"]},
+      {w:"emit",p:"iˈmɪt",m:["发出","排放","散发"]},
+      {w:"emotion",p:"ɪˈmoʊʃn",m:["情感","情绪"]},
+      {w:"emphasis",p:"ˈemfəsɪs",m:["强调","重点"]},
+      {w:"empire",p:"ˈempaɪər",m:["帝国"]},
+      {w:"empirical",p:"ɪmˈpɪrɪkl",m:["经验的","实证的"]},
+      {w:"enable",p:"ɪˈneɪbl",m:["使能够","启用"]},
+      {w:"enclose",p:"ɪnˈkloʊz",m:["围住","附上"]},
+      {w:"encounter",p:"ɪnˈkaʊntər",m:["遇到","遭遇"]},
+      {w:"endeavor",p:"ɪnˈdevər",m:["努力","尽力"]},
+      {w:"ending",p:"ˈendɪŋ",m:["结局","结尾"]},
+      {w:"endow",p:"ɪnˈdaʊ",m:["赋予","捐赠"]},
+      {w:"endurance",p:"ɪnˈdʊrəns",m:["耐力","忍耐"]},
+      {w:"endure",p:"ɪnˈdʊr",m:["忍受","持续"]},
+      {w:"energetic",p:"ˌenərˈdʒetɪk",m:["精力充沛的"]},
+      {w:"enforce",p:"ɪnˈfɔːrs",m:["强制执行","实施"]},
+      {w:"engage",p:"ɪnˈɡeɪdʒ",m:["参与","吸引","雇用"]},
+      {w:"engine",p:"ˈendʒɪn",m:["引擎","发动机"]},
+      {w:"enhance",p:"ɪnˈhæns",m:["增强","提高"]},
+      {w:"enlighten",p:"ɪnˈlaɪtn",m:["启发","开导"]},
+      {w:"enormous",p:"ɪˈnɔːrməs",m:["巨大的","庞大的"]},
+      {w:"enrich",p:"ɪnˈrɪtʃ",m:["丰富","充实"]},
+      {w:"enroll",p:"ɪnˈroʊl",m:["注册","登记","入学"]},
+      {w:"ensue",p:"ɪnˈsuː",m:["接着发生","随之而来"]},
+      {w:"ensure",p:"ɪnˈʃʊr",m:["确保","保证"]},
+      {w:"entail",p:"ɪnˈteɪl",m:["需要","必然导致"]},
+      {w:"enterprise",p:"ˈentərpraɪz",m:["企业","事业","进取心"]},
+      {w:"entertain",p:"ˌentərˈteɪn",m:["娱乐","招待","考虑"]},
+      {w:"enthusiasm",p:"ɪnˈθuːziæzəm",m:["热情","热心"]},
+      {w:"enthusiastic",p:"ɪnˌθuːziˈæstɪk",m:["热情的","热心的"]},
+      {w:"entitle",p:"ɪnˈtaɪtl",m:["给…权利","给…命名"]},
+      {w:"entity",p:"ˈentəti",m:["实体","存在"]},
+      {w:"entrepreneur",p:"ˌɑːntrəprəˈnɜːr",m:["企业家","创业者"]},
+      {w:"entry",p:"ˈentri",m:["进入","入口","条目"]},
+      {w:"envisage",p:"ɪnˈvɪzɪdʒ",m:["设想","展望"]},
+      {w:"epidemic",p:"ˌepɪˈdemɪk",m:["流行病","流行的"]},
+      {w:"episode",p:"ˈepɪsoʊd",m:["事件","一集","插曲"]},
+      {w:"equality",p:"iˈkwɑːləti",m:["平等","均等"]},
+      {w:"equation",p:"ɪˈkweɪʒn",m:["方程","等式"]},
+      {w:"equivalent",p:"ɪˈkwɪvələnt",m:["等价的","相等的"]},
+      {w:"era",p:"ˈɪrə",m:["时代","纪元"]},
+      {w:"erect",p:"ɪˈrekt",m:["竖立","建立","直立的"]},
+      {w:"erode",p:"ɪˈroʊd",m:["侵蚀","腐蚀"]},
+      {w:"erroneous",p:"ɪˈroʊniəs",m:["错误的","不正确的"]},
+      {w:"erupt",p:"ɪˈrʌpt",m:["爆发","喷发"]},
+      {w:"escalate",p:"ˈeskəleɪt",m:["升级","逐步扩大"]},
+      {w:"essay",p:"ˈeseɪ",m:["短文","论文"]},
+      {w:"essence",p:"ˈesns",m:["本质","精髓","精华"]},
+      {w:"essential",p:"ɪˈsenʃl",m:["必要的","本质的"]},
+      {w:"establish",p:"ɪˈstæblɪʃ",m:["建立","确立","创办"]},
+      {w:"estate",p:"ɪˈsteɪt",m:["庄园","财产","住宅区"]},
+      {w:"esteem",p:"ɪˈstiːm",m:["尊重","敬重"]},
+      {w:"estimate",p:"ˈestɪmeɪt",m:["估计","估算"]},
+      {w:"eternal",p:"ɪˈtɜːrnl",m:["永恒的","永久的"]},
+      {w:"ethics",p:"ˈeθɪks",m:["伦理学","道德标准"]},
+      {w:"ethnic",p:"ˈeθnɪk",m:["种族的","民族的"]},
+      {w:"evacuate",p:"ɪˈvækjueɪt",m:["疏散","撤离"]},
+      {w:"evaluate",p:"ɪˈvæljueɪt",m:["评估","评价"]},
+      {w:"evaporate",p:"ɪˈvæpəreɪt",m:["蒸发","消失"]},
+      {w:"evidence",p:"ˈevɪdəns",m:["证据","迹象"]},
+      {w:"evident",p:"ˈevɪdənt",m:["明显的","明白的"]},
+      {w:"evil",p:"ˈiːvl",m:["邪恶的","罪恶","坏事"]},
+      {w:"evoke",p:"ɪˈvoʊk",m:["唤起","引起"]},
+      {w:"evolution",p:"ˌevəˈluːʃn",m:["进化","演变"]},
+      {w:"evolve",p:"iˈvɑːlv",m:["进化","发展"]},
+      {w:"exaggerate",p:"ɪɡˈzædʒəreɪt",m:["夸张","夸大"]},
+      {w:"exceed",p:"ɪkˈsiːd",m:["超过","超越"]},
+      {w:"excel",p:"ɪkˈsel",m:["优于","擅长"]},
+      {w:"exceptional",p:"ɪkˈsepʃənl",m:["例外的","杰出的"]},
+      {w:"excerpt",p:"ˈeksɜːrpt",m:["摘录","节选"]},
+      {w:"excess",p:"ɪkˈses",m:["过量","过度","超越"]},
+      {w:"execute",p:"ˈeksɪkjuːt",m:["执行","处决"]},
+      {w:"exemplify",p:"ɪɡˈzemplɪfaɪ",m:["举例说明","作为…的例证"]},
+      {w:"exempt",p:"ɪɡˈzempt",m:["免除","豁免"]},
+      {w:"exert",p:"ɪɡˈzɜːrt",m:["施加","运用","努力"]},
+      {w:"exhaust",p:"ɪɡˈzɔːst",m:["耗尽","使筋疲力尽"]},
+      {w:"exhibit",p:"ɪɡˈzɪbɪt",m:["展览","展示","证据"]},
+      {w:"exile",p:"ˈeksaɪl",m:["流放","放逐"]},
+      {w:"existence",p:"ɪɡˈzɪstəns",m:["存在","生存"]},
+      {w:"exotic",p:"ɪɡˈzɑːtɪk",m:["异国情调的","奇异的"]},
+      {w:"expand",p:"ɪkˈspænd",m:["扩展","扩大"]},
+      {w:"expansion",p:"ɪkˈspænʃn",m:["扩张","扩展"]},
+      {w:"expedition",p:"ˌekspəˈdɪʃn",m:["远征","探险队"]},
+      {w:"expel",p:"ɪkˈspel",m:["驱逐","开除"]},
+      {w:"expend",p:"ɪkˈspend",m:["花费","消耗"]},
+      {w:"expenditure",p:"ɪkˈspendɪtʃər",m:["支出","花费"]},
+      {w:"experimental",p:"ɪkˌsperɪˈmentl",m:["实验的","试验性的"]},
+      {w:"expertise",p:"ˌekspɜːrˈtiːz",m:["专门知识","专长"]},
+      {w:"expire",p:"ɪkˈspaɪər",m:["到期","失效","死亡"]},
+      {w:"explicit",p:"ɪkˈsplɪsɪt",m:["明确的","直言的"]},
+      {w:"exploit",p:"ɪkˈsplɔɪt",m:["剥削","利用","开发"]},
+      {w:"explore",p:"ɪkˈsplɔːr",m:["探索","探究"]},
+      {w:"explosive",p:"ɪkˈsploʊsɪv",m:["爆炸的","炸药","爆炸物"]},
+      {w:"export",p:"ɪkˈspɔːrt",m:["出口","输出"]},
+      {w:"expose",p:"ɪkˈspoʊz",m:["暴露","揭露","使接触"]},
+      {w:"exposure",p:"ɪkˈspoʊʒər",m:["暴露","接触","曝光"]},
+      {w:"exquisite",p:"ɪkˈskwɪzɪt",m:["精美的","精致的"]},
+      {w:"extend",p:"ɪkˈstend",m:["延伸","扩展","提供"]},
+      {w:"extent",p:"ɪkˈstent",m:["程度","范围"]},
+      {w:"external",p:"ɪkˈstɜːrnl",m:["外部的","外界的"]},
+      {w:"extinct",p:"ɪkˈstɪŋkt",m:["灭绝的","绝迹的"]},
+      {w:"extinguish",p:"ɪkˈstɪŋɡwɪʃ",m:["熄灭","消灭"]},
+      {w:"extract",p:"ɪkˈstrækt",m:["提取","摘录","拔出"]},
+      {w:"extraordinary",p:"ɪkˈstrɔːrdəneri",m:["非凡的","特别的"]},
+      {w:"extravagant",p:"ɪkˈstrævəɡənt",m:["奢侈的","过度的"]},
+      {w:"extreme",p:"ɪkˈstriːm",m:["极端的","极度的"]},
+      {w:"fabric",p:"ˈfæbrɪk",m:["织物","布料","结构"]},
+      {w:"fabricate",p:"ˈfæbrɪkeɪt",m:["制造","捏造"]},
+      {w:"facet",p:"ˈfæsɪt",m:["方面","面"]},
+      {w:"facilitate",p:"fəˈsɪlɪteɪt",m:["促进","使便利"]},
+      {w:"facility",p:"fəˈsɪləti",m:["设施","设备","能力"]},
+      {w:"faculty",p:"ˈfæklti",m:["全体教师","能力","院系"]},
+      {w:"faith",p:"feɪθ",m:["信仰","信任","信心"]},
+      {w:"fake",p:"feɪk",m:["假的","赝品","伪造"]},
+      {w:"fame",p:"feɪm",m:["名声","声誉"]},
+      {w:"famine",p:"ˈfæmɪn",m:["饥荒","饥馑"]},
+      {w:"fantasy",p:"ˈfæntəsi",m:["幻想","想象"]},
+      {w:"fare",p:"fer",m:["票价","车费","进展"]},
+      {w:"fascinate",p:"ˈfæsɪneɪt",m:["使着迷","吸引"]},
+      {w:"fashion",p:"ˈfæʃn",m:["时尚","方式","塑造"]},
+      {w:"fatal",p:"ˈfeɪtl",m:["致命的","灾难性的"]},
+      {w:"fatigue",p:"fəˈtiːɡ",m:["疲劳","疲倦"]},
+      {w:"fault",p:"fɔːlt",m:["错误","缺点","故障"]},
+      {w:"feasible",p:"ˈfiːzəbl",m:["可行的","可能的"]},
+      {w:"feast",p:"fiːst",m:["盛宴","宴会","享受"]},
+      {w:"feature",p:"ˈfiːtʃər",m:["特征","特色","以…为特色"]},
+      {w:"federal",p:"ˈfedərəl",m:["联邦的"]},
+      {w:"federation",p:"ˌfedəˈreɪʃn",m:["联邦","联盟"]},
+      {w:"feeble",p:"ˈfiːbl",m:["虚弱的","无力的"]},
+      {w:"feedback",p:"ˈfiːdbæk",m:["反馈","反馈意见"]},
+      {w:"fell",p:"fel",m:["砍伐","打倒"]},
+      {w:"fellowship",p:"ˈfeloʊʃɪp",m:["友谊","团体","奖学金"]},
+      {w:"feminine",p:"ˈfemənɪn",m:["女性的","阴柔的"]},
+      {w:"ferry",p:"ˈferi",m:["渡轮","渡船","摆渡"]},
+      {w:"fertile",p:"ˈfɜːrtl",m:["肥沃的","富饶的"]},
+      {w:"fertilizer",p:"ˈfɜːrtəlaɪzər",m:["肥料","化肥"]},
+      {w:"festival",p:"ˈfestɪvl",m:["节日","音乐节"]},
+      {w:"feudal",p:"ˈfjuːdl",m:["封建的"]},
+      {w:"fiber",p:"ˈfaɪbər",m:["纤维","光纤"]},
+      {w:"fiction",p:"ˈfɪkʃn",m:["小说","虚构"]},
+      {w:"fierce",p:"fɪrs",m:["凶猛的","激烈的"]},
+      {w:"file",p:"faɪl",m:["文件","档案","提交"]},
+      {w:"filter",p:"ˈfɪltər",m:["过滤器","过滤","筛选"]},
+      {w:"finance",p:"ˈfaɪnæns",m:["金融","财政","资助"]},
+      {w:"finite",p:"ˈfaɪnaɪt",m:["有限的","有限度的"]},
+      {w:"fitting",p:"ˈfɪtɪŋ",m:["合适的","恰当的"]},
+      {w:"fixture",p:"ˈfɪkstʃər",m:["固定装置","固定物"]},
+      {w:"flame",p:"fleɪm",m:["火焰","热情"]},
+      {w:"flap",p:"flæp",m:["拍打","飘动","慌乱"]},
+      {w:"flare",p:"fler",m:["闪耀","突然发怒"]},
+      {w:"flash",p:"flæʃ",m:["闪光","闪现"]},
+      {w:"flavor",p:"ˈfleɪvər",m:["味道","风味"]},
+      {w:"flaw",p:"flɔː",m:["缺陷","缺点"]},
+      {w:"flee",p:"fliː",m:["逃跑","逃离"]},
+      {w:"fleet",p:"fliːt",m:["舰队","车队","快速的"]},
+      {w:"flesh",p:"fleʃ",m:["肉","肉体"]},
+      {w:"flexible",p:"ˈfleksəbl",m:["灵活的","柔韧的"]},
+      {w:"fling",p:"flɪŋ",m:["掷","抛","投身于"]},
+      {w:"float",p:"floʊt",m:["漂浮","浮动"]},
+      {w:"flock",p:"flɑːk",m:["群","聚集"]},
+      {w:"flood",p:"flʌd",m:["洪水","淹没"]},
+      {w:"flourish",p:"ˈflɜːrɪʃ",m:["繁荣","兴旺"]},
+      {w:"fluctuate",p:"ˈflʌktʃueɪt",m:["波动","起伏"]},
+      {w:"flush",p:"flʌʃ",m:["冲洗","脸红","奔流"]},
+      {w:"flutter",p:"ˈflʌtər",m:["飘动","振翼","颤动"]},
+      {w:"focus",p:"ˈfoʊkəs",m:["焦点","集中","专注"]},
+      {w:"folk",p:"foʊk",m:["民间的","人们","亲属"]},
+      {w:"forbid",p:"fərˈbɪd",m:["禁止","不允许"]},
+      {w:"forecast",p:"ˈfɔːrkæst",m:["预测","预报"]},
+      {w:"foremost",p:"ˈfɔːrmoʊst",m:["最重要的","首要的"]},
+      {w:"forge",p:"fɔːrdʒ",m:["锻造","伪造","稳步前进"]},
+      {w:"formal",p:"ˈfɔːrml",m:["正式的","形式上的"]},
+      {w:"format",p:"ˈfɔːrmæt",m:["格式","形式","格式化"]},
+      {w:"formation",p:"fɔːrˈmeɪʃn",m:["形成","构成","编队"]},
+      {w:"formidable",p:"ˈfɔːrmɪdəbl",m:["强大的","令人敬畏的"]},
+      {w:"formula",p:"ˈfɔːrmjələ",m:["公式","方案","配方"]},
+      {w:"formulate",p:"ˈfɔːrmjuleɪt",m:["制定","确切表达"]},
+      {w:"forthcoming",p:"ˌfɔːrθˈkʌmɪŋ",m:["即将到来的","即将发生的"]},
+      {w:"forum",p:"ˈfɔːrəm",m:["论坛","讨论会"]},
+      {w:"fossil",p:"ˈfɑːsl",m:["化石","老古董"]},
+      {w:"foster",p:"ˈfɔːstər",m:["培养","促进","寄养"]},
+      {w:"foul",p:"faʊl",m:["犯规的","肮脏的","恶臭的"]},
+      {w:"foundation",p:"faʊnˈdeɪʃn",m:["基础","基金会"]},
+      {w:"fraction",p:"ˈfrækʃn",m:["部分","分数","小部分"]},
+      {w:"fracture",p:"ˈfræktʃər",m:["骨折","断裂"]},
+      {w:"fragile",p:"ˈfrædʒl",m:["脆弱的","易碎的"]},
+      {w:"fragment",p:"ˈfræɡmənt",m:["碎片","片段"]},
+      {w:"framework",p:"ˈfreɪmwɜːrk",m:["框架","结构"]},
+      {w:"frank",p:"fræŋk",m:["坦白的","直率的"]},
+      {w:"fraud",p:"frɔːd",m:["欺诈","骗子"]},
+      {w:"freight",p:"freɪt",m:["货物","货运"]},
+      {w:"frequency",p:"ˈfriːkwənsi",m:["频率","频繁"]},
+      {w:"friction",p:"ˈfrɪkʃn",m:["摩擦","冲突"]},
+      {w:"fringe",p:"frɪndʒ",m:["边缘","流苏"]},
+      {w:"frontier",p:"frʌnˈtɪr",m:["边境","前沿"]},
+      {w:"frown",p:"fraʊn",m:["皱眉","不悦"]},
+      {w:"fruitful",p:"ˈfruːtfl",m:["富有成效的"]},
+      {w:"frustrate",p:"ˈfrʌstreɪt",m:["使沮丧","挫败"]},
+      {w:"fulfill",p:"fʊlˈfɪl",m:["实现","完成","满足"]},
+      {w:"fume",p:"fjuːm",m:["烟雾","烟气","发怒"]},
+      {w:"function",p:"ˈfʌŋkʃn",m:["功能","作用","运行"]},
+      {w:"fund",p:"fʌnd",m:["基金","资金","资助"]},
+      {w:"fundamental",p:"ˌfʌndəˈmentl",m:["基本的","根本的"]},
+      {w:"furious",p:"ˈfjʊriəs",m:["狂怒的","猛烈的"]},
+      {w:"furnace",p:"ˈfɜːrnɪs",m:["熔炉","火炉"]},
+      {w:"furnish",p:"ˈfɜːrnɪʃ",m:["提供","配备家具"]},
+      {w:"fuss",p:"fʌs",m:["大惊小怪","忙乱"]},
+      {w:"galaxy",p:"ˈɡæləksi",m:["星系","银河"]},
+      {w:"gallery",p:"ˈɡæləri",m:["画廊","走廊","美术馆"]},
+      {w:"gamble",p:"ˈɡæmbl",m:["赌博","冒险"]},
+      {w:"gap",p:"ɡæp",m:["缺口","差距","间隙"]},
+      {w:"garbage",p:"ˈɡɑːrbɪdʒ",m:["垃圾","废物"]},
+      {w:"garment",p:"ˈɡɑːrmənt",m:["衣服","服装"]},
+      {w:"gasp",p:"ɡæsp",m:["喘气","倒抽气"]},
+      {w:"gaze",p:"ɡeɪz",m:["凝视","注视"]},
+      {w:"gear",p:"ɡɪr",m:["齿轮","装备","调整"]},
+      {w:"gender",p:"ˈdʒendər",m:["性别"]},
+      {w:"generalize",p:"ˈdʒenrəlaɪz",m:["概括","推广"]},
+      {w:"generate",p:"ˈdʒenəreɪt",m:["产生","生成"]},
+      {w:"generation",p:"ˌdʒenəˈreɪʃn",m:["代","一代人","产生"]},
+      {w:"generous",p:"ˈdʒenərəs",m:["慷慨的","大方的"]},
+      {w:"genetic",p:"dʒəˈnetɪk",m:["基因的","遗传的"]},
+      {w:"genius",p:"ˈdʒiːniəs",m:["天才","天赋"]},
+      {w:"genre",p:"ˈʒɑːnrə",m:["体裁","类型","流派"]},
+      {w:"genuine",p:"ˈdʒenjuɪn",m:["真正的","真诚的"]},
+      {w:"gesture",p:"ˈdʒestʃər",m:["手势","姿态"]},
+      {w:"gigantic",p:"dʒaɪˈɡæntɪk",m:["巨大的","庞大的"]},
+      {w:"glamour",p:"ˈɡlæmər",m:["魅力","魔力"]},
+      {w:"glare",p:"ɡler",m:["强光","怒视","炫光"]},
+      {w:"gleam",p:"ɡliːm",m:["微光","闪光"]},
+      {w:"glide",p:"ɡlaɪd",m:["滑行","滑翔"]},
+      {w:"glimpse",p:"ɡlɪmps",m:["一瞥","瞥见"]},
+      {w:"glitter",p:"ˈɡlɪtər",m:["闪闪发光","光彩"]},
+      {w:"global",p:"ˈɡloʊbl",m:["全球的","全面的"]},
+      {w:"gloom",p:"ɡluːm",m:["阴暗","忧郁"]},
+      {w:"gloomy",p:"ˈɡluːmi",m:["阴暗的","忧郁的"]},
+      {w:"glorious",p:"ˈɡlɔːriəs",m:["光荣的","辉煌的"]},
+      {w:"glory",p:"ˈɡlɔːri",m:["光荣","荣耀","壮丽"]},
+      {w:"glow",p:"ɡloʊ",m:["发光","发热","红光"]},
+      {w:"gorgeous",p:"ˈɡɔːrdʒəs",m:["华丽的","极好的"]},
+      {w:"gossip",p:"ˈɡɑːsɪp",m:["流言蜚语","闲聊"]},
+      {w:"govern",p:"ˈɡʌvərn",m:["统治","管理","支配"]},
+      {w:"gown",p:"ɡaʊn",m:["长袍","礼服"]},
+      {w:"grab",p:"ɡræb",m:["抓住","攫取"]},
+      {w:"grace",p:"ɡreɪs",m:["优雅","恩典","体面"]},
+      {w:"gracious",p:"ˈɡreɪʃəs",m:["亲切的","仁慈的"]},
+      {w:"gradual",p:"ˈɡrædʒuəl",m:["逐渐的","渐进的"]},
+      {w:"grain",p:"ɡreɪn",m:["谷物","粮食","颗粒"]},
+      {w:"grant",p:"ɡrænt",m:["授予","同意","拨款"]},
+      {w:"graph",p:"ɡræf",m:["图表","图形"]},
+      {w:"graphic",p:"ˈɡræfɪk",m:["图表的","生动的"]},
+      {w:"grasp",p:"ɡræsp",m:["抓住","理解"]},
+      {w:"grateful",p:"ˈɡreɪtfl",m:["感激的","感谢的"]},
+      {w:"gratitude",p:"ˈɡrætɪtuːd",m:["感激","感谢"]},
+      {w:"grave",p:"ɡreɪv",m:["严重的","严肃的","坟墓"]},
+      {w:"gravity",p:"ˈɡrævəti",m:["重力","严重性"]},
+      {w:"graze",p:"ɡreɪz",m:["吃草","擦伤"]},
+      {w:"grease",p:"ɡriːs",m:["油脂","润滑油"]},
+      {w:"greedy",p:"ˈɡriːdi",m:["贪婪的","贪吃的"]},
+      {w:"grief",p:"ɡriːf",m:["悲痛","悲伤"]},
+      {w:"grieve",p:"ɡriːv",m:["使悲伤","悲痛"]},
+      {w:"grim",p:"ɡrɪm",m:["严峻的","冷酷的"]},
+      {w:"grin",p:"ɡrɪn",m:["咧嘴笑","露齿笑"]},
+      {w:"grind",p:"ɡraɪnd",m:["磨碎","折磨","苦干"]},
+      {w:"grip",p:"ɡrɪp",m:["紧握","抓住","控制"]},
+      {w:"groan",p:"ɡroʊn",m:["呻吟","叹息"]},
+      {w:"grocer",p:"ˈɡroʊsər",m:["杂货商"]},
+      {w:"grope",p:"ɡroʊp",m:["摸索","探索"]},
+      {w:"gross",p:"ɡroʊs",m:["总的","严重的","令人恶心的"]},
+      {w:"growth",p:"ɡroʊθ",m:["增长","生长","发展"]},
+      {w:"guarantee",p:"ˌɡærənˈtiː",m:["保证","担保"]},
+      {w:"guardian",p:"ˈɡɑːrdiən",m:["监护人","守护者"]},
+      {w:"guideline",p:"ˈɡaɪdlaɪn",m:["指导方针","准则"]},
+      {w:"guilty",p:"ˈɡɪlti",m:["有罪的","内疚的"]},
+      {w:"gulf",p:"ɡʌlf",m:["海湾","鸿沟","分歧"]},
+      {w:"gut",p:"ɡʌt",m:["内脏","直觉","勇气"]},
+      {w:"habitat",p:"ˈhæbɪtæt",m:["栖息地","产地"]},
+      {w:"hail",p:"heɪl",m:["冰雹","欢呼","致敬"]},
+      {w:"halt",p:"hɔːlt",m:["停止","暂停"]},
+      {w:"hamper",p:"ˈhæmpər",m:["妨碍","阻碍"]},
+      {w:"handbook",p:"ˈhændbʊk",m:["手册","指南"]},
+      {w:"handicap",p:"ˈhændikæp",m:["障碍","残疾","不利条件"]},
+      {w:"handle",p:"ˈhændl",m:["处理","把手","操作"]},
+      {w:"harbor",p:"ˈhɑːrbər",m:["港口","庇护","窝藏"]},
+      {w:"harden",p:"ˈhɑːrdn",m:["变硬","使坚强"]},
+      {w:"hardship",p:"ˈhɑːrdʃɪp",m:["困难","艰辛"]},
+      {w:"hardware",p:"ˈhɑːrdwer",m:["硬件","五金器具"]},
+      {w:"harm",p:"hɑːrm",m:["伤害","损害"]},
+      {w:"harmony",p:"ˈhɑːrməni",m:["和谐","协调","融洽"]},
+      {w:"harness",p:"ˈhɑːrnɪs",m:["利用","马具","控制"]},
+      {w:"harsh",p:"hɑːrʃ",m:["严厉的","刺耳的","粗糙的"]},
+      {w:"harvest",p:"ˈhɑːrvɪst",m:["收获","收割","收成"]},
+      {w:"haste",p:"heɪst",m:["匆忙","急忙"]},
+      {w:"hasty",p:"ˈheɪsti",m:["匆忙的","草率的"]},
+      {w:"hatch",p:"hætʃ",m:["孵化","策划"]},
+      {w:"haul",p:"hɔːl",m:["拖","拉","搬运"]},
+      {w:"haunt",p:"hɔːnt",m:["常去","萦绕","闹鬼"]},
+      {w:"hazard",p:"ˈhæzərd",m:["危险","危害","冒险"]},
+      {w:"headline",p:"ˈhedlaɪn",m:["标题","头条新闻"]},
+      {w:"headquarters",p:"ˈhedkwɔːrtərz",m:["总部","司令部"]},
+      {w:"heal",p:"hiːl",m:["治愈","痊愈","和解"]},
+      {w:"heap",p:"hiːp",m:["堆","大量","堆积"]},
+      {w:"heave",p:"hiːv",m:["举起","抛","起伏"]},
+      {w:"hedge",p:"hedʒ",m:["树篱","防范","回避"]},
+      {w:"heighten",p:"ˈhaɪtn",m:["提高","增强","加剧"]},
+      {w:"heir",p:"er",m:["继承者","后嗣"]},
+      {w:"hemisphere",p:"ˈhemɪsfɪr",m:["半球"]},
+      {w:"hence",p:"hens",m:["因此","由此"]},
+      {w:"herald",p:"ˈherəld",m:["预示","使者","先驱"]},
+      {w:"herb",p:"ɜːrb",m:["草药","草本植物"]},
+      {w:"herd",p:"hɜːrd",m:["兽群","人群","放牧"]},
+      {w:"heritage",p:"ˈherɪtɪdʒ",m:["遗产","传统","继承物"]},
+      {w:"hierarchy",p:"ˈhaɪərɑːrki",m:["等级制度","层次"]},
+      {w:"highlight",p:"ˈhaɪlaɪt",m:["强调","突出","最精彩的部分"]},
+      {w:"hijack",p:"ˈhaɪdʒæk",m:["劫持","劫机"]},
+      {w:"hinder",p:"ˈhɪndər",m:["阻碍","妨碍"]},
+      {w:"hinge",p:"hɪndʒ",m:["铰链","关键","取决于"]},
+      {w:"hint",p:"hɪnt",m:["暗示","提示"]},
+      {w:"historian",p:"hɪˈstɔːriən",m:["历史学家"]},
+      {w:"hitherto",p:"ˌhɪðərˈtuː",m:["迄今为止","至今"]},
+      {w:"hoist",p:"hɔɪst",m:["升起","吊起","起重机"]},
+      {w:"hollow",p:"ˈhɑːloʊ",m:["中空的","空洞的","凹陷"]},
+      {w:"homogeneous",p:"ˌhoʊməˈdʒiːniəs",m:["同质的","同类的"]},
+      {w:"horizon",p:"həˈraɪzn",m:["地平线","眼界"]},
+      {w:"horn",p:"hɔːrn",m:["角","喇叭"]},
+      {w:"horror",p:"ˈhɔːrər",m:["恐惧","恐怖"]},
+      {w:"hospitality",p:"ˌhɑːspɪˈtæləti",m:["好客","款待"]},
+      {w:"hostage",p:"ˈhɑːstɪdʒ",m:["人质"]},
+      {w:"hostile",p:"ˈhɑːstl",m:["敌对的","有敌意的"]},
+      {w:"household",p:"ˈhaʊshoʊld",m:["家庭","家喻户晓的"]},
+      {w:"hover",p:"ˈhʌvər",m:["盘旋","徘徊"]},
+      {w:"huddle",p:"ˈhʌdl",m:["挤在一起","蜷缩"]},
+      {w:"humanity",p:"hjuːˈmænəti",m:["人类","人性","人道"]},
+      {w:"humble",p:"ˈhʌmbl",m:["谦逊的","卑微的","使谦卑"]},
+      {w:"humidity",p:"hjuːˈmɪdəti",m:["湿度","潮湿"]},
+      {w:"humiliate",p:"hjuːˈmɪlieɪt",m:["羞辱","使蒙羞"]},
+      {w:"hurl",p:"hɜːrl",m:["猛扔","猛投"]},
+      {w:"hurricane",p:"ˈhɜːrəkən",m:["飓风"]},
+      {w:"hypothesis",p:"haɪˈpɑːθəsɪs",m:["假说","假设"]},
+      {w:"hysterical",p:"hɪˈsterɪkl",m:["歇斯底里的","异常兴奋的"]},
+    ]
+  }
+};
+
+// ═══════════════════════════════════════
+// App State
+// ═══════════════════════════════════════
+const state = {
+  bank: 'cet6',
+  mode: null, // 'solo' | 'local' | 'online'
+  round: [],
+  currentQ: 0,
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  correctCount: 0,
+  totalTime: 0,
+  startTime: 0,
+  answered: false,
+  timerInterval: null,
+  timeLeft: 0,
+  questionType: '', // 'en2cn' | 'cn2en' | 'spell'
+  correctAnswer: '',
+
+  // Local PvP
+  p1: { name: '', score: 0, correct: 0, totalTime: 0, maxCombo: 0 },
+  p2: { name: '', score: 0, correct: 0, totalTime: 0, maxCombo: 0 },
+  currentPlayer: 1,
+
+  // Online
+  roomCode: null,
+  playerName: '',
+  ws: null,
+};
+
+// ═══════════════════════════════════════
+// Init
+// ═══════════════════════════════════════
+document.getElementById('cet6-count').textContent = `约${WORD_BANKS.cet6.words.length}词`;
+document.getElementById('kaoyan-count').textContent = `约${WORD_BANKS.kaoyan.words.length}词`;
+
+function selectBank(bank) {
+  state.bank = bank;
+  document.querySelectorAll('.bank-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`[data-bank="${bank}"]`).classList.add('selected');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+const gameScreen = document.getElementById('game-screen');
+const resultsScreen = document.getElementById('results-screen');
+const localResults = document.getElementById('local-results');
+
+// ═══════════════════════════════════════
+// Question Generation
+// ═══════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateWrongOptions(correct, count = 3, field = 'm') {
+  const words = WORD_BANKS[state.bank].words;
+  const pool = words.filter(w => w.w !== correct.w);
+  const picked = shuffle(pool).slice(0, count);
+  if (field === 'm') {
+    return picked.map(w => w.m[0]);
+  }
+  return picked.map(w => w.w);
+}
+
+// ═══════════════════════════════════════
+// Audio
+// ═══════════════════════════════════════
+function speak(word) {
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(word);
+  u.lang = 'en-US';
+  u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+// ═══════════════════════════════════════
+// Toast
+// ═══════════════════════════════════════
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════════
+// Game Engine
+// ═══════════════════════════════════════
+function buildRound() {
+  const words = WORD_BANKS[state.bank].words;
+  const picked = shuffle(words).slice(0, 10);
+  state.round = picked.map(w => {
+    const types = ['en2cn', 'cn2en'];
+    const type = types[Math.floor(Math.random() * 2)];
+    const q = { type, word: w };
+    if (type === 'en2cn') {
+      const wrongs = generateWrongOptions(w, 3, 'm');
+      q.options = shuffle([w.m[0], ...wrongs]);
+      q.correct = w.m[0];
+      q.display = w.w;
+    } else {
+      const wrongs = generateWrongOptions(w, 3, 'w');
+      q.options = shuffle([w.w, ...wrongs]);
+      q.correct = w.w;
+      q.display = w.m[0];
+    }
+    return q;
+  });
+  state.currentQ = 0;
+  state.score = 0;
+  state.combo = 0;
+  state.maxCombo = 0;
+  state.correctCount = 0;
+  state.totalTime = 0;
+}
+
+function showQuestion() {
+  if (state.currentQ >= 10) return endGame();
+  const q = state.round[state.currentQ];
+  state.answered = false;
+  state.startTime = Date.now();
+
+  const typeLabel = { en2cn: '看英文选释义', cn2en: '看中文选英文' }[q.type];
+  const timeLimit = 5;
+  state.timeLeft = timeLimit * 1000;
+  state.questionType = q.type;
+  state.correctAnswer = q.correct;
+
+  let html = '';
+  // Top bar
+  html += `<div class="game-top">
+    <div class="game-score">${state.score} 分</div>
+    <div class="game-combo${state.combo < 2 ? ' hidden' : ''}">🔥 ${state.combo}x</div>
+  </div>`;
+
+  // Progress dots
+  html += '<div class="game-progress">';
+  for (let i = 0; i < 10; i++) {
+    let cls = 'dot';
+    if (i < state.currentQ) {
+      const prevQ = state.round[i];
+      cls += prevQ._correct ? ' done' : ' wrong';
+    } else if (i === state.currentQ) {
+      cls += ' current';
+    }
+    html += `<div class="${cls}"></div>`;
+  }
+  html += '</div>';
+
+  // Timer
+  html += `<div class="timer-bar"><div class="fill" id="timer-fill" style="width:100%"></div></div>`;
+
+  // Question
+  html += `<div class="question-type">${typeLabel} · 第${state.currentQ + 1}/10题</div>`;
+
+  html += `<div class="question-word">${q.display}</div>`;
+  if (q.type === 'en2cn') {
+    html += `<div class="question-phonetic">/${q.word.p}/</div>`;
+    html += `<button class="sound-btn" onclick="speak('${q.word.w.replace(/'/g, "\\'")}')">🔊</button>`;
+  }
+  html += '<div class="options-grid">';
+  q.options.forEach((opt, i) => {
+    html += `<button class="option-btn" data-idx="${i}" onclick="answer('${opt.replace(/'/g, "\\'")}', this)">${opt}</button>`;
+  });
+  html += '</div>';
+
+  gameScreen.innerHTML = html;
+  startTimer(timeLimit);
+}
+
+function startTimer(seconds) {
+  clearInterval(state.timerInterval);
+  let remaining = seconds * 1000;
+  const total = remaining;
+  const fill = document.getElementById('timer-fill');
+
+  state.timerInterval = setInterval(() => {
+    remaining -= 50;
+    if (fill) {
+      const pct = (remaining / total) * 100;
+      fill.style.width = pct + '%';
+      fill.classList.remove('warning', 'danger');
+      if (pct < 30) fill.classList.add('danger');
+      else if (pct < 60) fill.classList.add('warning');
+    }
+    if (remaining <= 0) {
+      clearInterval(state.timerInterval);
+      if (!state.answered) timeUp();
+    }
+  }, 50);
+}
+
+function answer(selected, btnEl) {
+  if (state.answered) return;
+  state.answered = true;
+  clearInterval(state.timerInterval);
+
+  const elapsed = Date.now() - state.startTime;
+  const correct = selected === state.correctAnswer;
+
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+  if (correct) {
+    btnEl.classList.add('correct');
+    state.combo++;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    // Score: base 100 + time bonus + combo bonus
+    const timeBonus = Math.max(0, Math.floor((5000 - elapsed) / 50));
+    const comboBonus = Math.min(state.combo - 1, 4) * 20;
+    state.score += 100 + timeBonus + comboBonus;
+    state.correctCount++;
+    state.totalTime += elapsed;
+  } else {
+    btnEl.classList.add('wrong');
+    state.combo = 0;
+    state.totalTime += elapsed;
+    // Highlight correct answer
+    document.querySelectorAll('.option-btn').forEach(b => {
+      if (b.textContent === state.correctAnswer) b.classList.add('correct');
+    });
+  }
+  state.round[state.currentQ]._correct = correct;
+
+  setTimeout(() => {
+    state.currentQ++;
+    showQuestion();
+  }, correct ? 600 : 1200);
+}
+
+function timeUp() {
+  state.answered = true;
+  state.combo = 0;
+  state.round[state.currentQ]._correct = false;
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent === state.correctAnswer) b.classList.add('correct');
+  });
+  toast(`时间到！正确答案: ${state.correctAnswer}`);
+  setTimeout(() => {
+    state.currentQ++;
+    showQuestion();
+  }, 1500);
+}
+
+function endGame() {
+  clearInterval(state.timerInterval);
+  const avgTime = state.correctCount > 0 ? (state.totalTime / state.correctCount / 1000).toFixed(1) : '--';
+  const correct = state.correctCount;
+
+  if (state.mode === 'solo') {
+    let grade = '';
+    if (correct >= 9) grade = '🏆';
+    else if (correct >= 7) grade = '⭐';
+    else if (correct >= 5) grade = '👍';
+    else grade = '💪';
+
+    resultsScreen.innerHTML = `
+      <div class="header"><h1>${grade} 闯关结束</h1><div class="sub">${WORD_BANKS[state.bank].icon} ${WORD_BANKS[state.bank].name}词库</div></div>
+      <div class="card result-card">
+        <div class="winner-text" style="font-size:48px">${state.score}</div>
+        <div style="color:var(--text2)">总分</div>
+      </div>
+      <div class="result-stats">
+        <div class="result-stat"><div class="val">${correct}/10</div><div class="lbl">正确</div></div>
+        <div class="result-stat"><div class="val">${avgTime}s</div><div class="lbl">平均用时</div></div>
+        <div class="result-stat"><div class="val">x${state.maxCombo}</div><div class="lbl">最高连击</div></div>
+        <div class="result-stat"><div class="val">${WORD_BANKS[state.bank].name}</div><div class="lbl">词库</div></div>
+      </div>
+      <button class="btn btn-primary" onclick="startSolo()">再来一局</button>
+      <button class="btn btn-outline" style="margin-top:8px" onclick="showScreen('home-screen')">返回首页</button>
+    `;
+    showScreen('results-screen');
+  } else if (state.mode === 'local') {
+    savePlayerResult();
+    if (state.currentPlayer === 1) {
+      state.currentPlayer = 2;
+      showPassScreen();
+    } else {
+      showLocalResults();
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+// Solo
+// ═══════════════════════════════════════
+function startSolo() {
+  state.mode = 'solo';
+  buildRound();
+  showScreen('game-screen');
+  showQuestion();
+}
+
+// ═══════════════════════════════════════
+// Local PvP
+// ═══════════════════════════════════════
+function startLocalPvP() {
+  const n1 = document.getElementById('p1-name').value.trim() || '玩家1';
+  const n2 = document.getElementById('p2-name').value.trim() || '玩家2';
+  state.p1 = { name: n1, score: 0, correct: 0, totalTime: 0, maxCombo: 0 };
+  state.p2 = { name: n2, score: 0, correct: 0, totalTime: 0, maxCombo: 0 };
+  state.currentPlayer = 1;
+  state.mode = 'local';
+  buildRound();
+  showScreen('game-screen');
+  showQuestion();
+}
+
+function savePlayerResult() {
+  const p = state.currentPlayer === 1 ? state.p1 : state.p2;
+  p.score = state.score;
+  p.correct = state.correctCount;
+  p.totalTime = state.totalTime;
+  p.maxCombo = state.maxCombo;
+}
+
+function showPassScreen() {
+  const passTitle = document.getElementById('pass-title');
+  const passSub = document.getElementById('pass-sub');
+  passTitle.textContent = `请将设备交给 ${state.p2.name}`;
+  passSub.textContent = '点击屏幕开始答题';
+  showScreen('pass-screen');
+}
+
+document.getElementById('pass-screen').addEventListener('click', () => {
+  if (state.mode !== 'local' || state.currentPlayer !== 2) return;
+  buildRound();
+  showScreen('game-screen');
+  showQuestion();
+});
+
+function showLocalResults() {
+  const p1 = state.p1, p2 = state.p2;
+  let winnerIcon, winnerText;
+  if (p1.score > p2.score) {
+    winnerIcon = '🏆'; winnerText = `${p1.name} 获胜!`;
+  } else if (p2.score > p1.score) {
+    winnerIcon = '🏆'; winnerText = `${p2.name} 获胜!`;
+  } else {
+    winnerIcon = '🤝'; winnerText = '平局!';
+  }
+
+  localResults.innerHTML = `
+    <div class="header"><h1>${winnerIcon} 对战结束</h1><div class="sub">${winnerText}</div></div>
+    <div class="result-vs">
+      <div style="text-align:center"><div style="font-size:28px;font-weight:800">${p1.score}</div><div style="font-size:14px;font-weight:600">${p1.name}</div></div>
+      <div class="vs-divider">VS</div>
+      <div style="text-align:center"><div style="font-size:28px;font-weight:800">${p2.score}</div><div style="font-size:14px;font-weight:600">${p2.name}</div></div>
+    </div>
+    <div class="result-stats">
+      <div class="result-stat"><div class="val">${p1.correct}/10</div><div class="lbl">${p1.name} 正确</div></div>
+      <div class="result-stat"><div class="val">${p2.correct}/10</div><div class="lbl">${p2.name} 正确</div></div>
+      <div class="result-stat"><div class="val">x${p1.maxCombo}</div><div class="lbl">${p1.name} 连击</div></div>
+      <div class="result-stat"><div class="val">x${p2.maxCombo}</div><div class="lbl">${p2.name} 连击</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="startLocalPvP()">再来一局</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="resetLocalPvP()">换词库</button>
+  `;
+  showScreen('local-results');
+}
+
+function resetLocalPvP() {
+  state.currentPlayer = 1;
+  showScreen('home-screen');
+}
+
+// ═══════════════════════════════════════
+// Online PvP (via BroadcastChannel as simple demo)
+// Using BroadcastChannel for same-device demo;
+// For real remote, replace with WebSocket/Supabase
+// ═══════════════════════════════════════
+let bc = null;
+
+function createRoom() {
+  const name = document.getElementById('online-name').value.trim() || '玩家';
+  state.playerName = name;
+  state.roomCode = String(Math.floor(100000 + Math.random() * 900000));
+  state.mode = 'online';
+
+  document.getElementById('room-code-display').textContent = state.roomCode;
+  document.getElementById('room-code-big').textContent = state.roomCode;
+  document.getElementById('room-status').textContent = '等待对手加入...';
+  document.getElementById('room-players').innerHTML = `
+    <div class="room-player ready">${name} ✓</div>
+  `;
+
+  try {
+    bc = new BroadcastChannel(`wordpk-${state.roomCode}`);
+    bc.onmessage = (e) => {
+      if (e.data.type === 'join') {
+        document.getElementById('room-players').innerHTML = `
+          <div class="room-player ready">${name} ✓</div>
+          <div class="room-player ready">${e.data.name} ✓</div>
+        `;
+        document.getElementById('room-status').textContent = '对手已加入！3秒后开始...';
+        setTimeout(() => startOnlineGame(), 3000);
+      }
+    };
+  } catch (e) {
+    toast('此浏览器不支持远程对战，请使用同屏模式');
+  }
+
+  showScreen('online-room');
+}
+
+function joinRoom() {
+  const code = document.getElementById('join-code').value.trim();
+  const name = document.getElementById('online-name').value.trim() || '玩家';
+  if (code.length !== 6) { toast('请输入6位房间码'); return; }
+
+  state.playerName = name;
+  state.roomCode = code;
+  state.mode = 'online';
+
+  try {
+    bc = new BroadcastChannel(`wordpk-${code}`);
+    bc.onmessage = (e) => {
+      if (e.data.type === 'start') {
+        buildRound();
+        state.round = e.data.round;
+        showScreen('game-screen');
+        showQuestion();
+      }
+    };
+    bc.postMessage({ type: 'join', name });
+
+    document.getElementById('room-code-display').textContent = code;
+    document.getElementById('room-code-big').textContent = code;
+    document.getElementById('room-status').textContent = '已加入，等待开始...';
+    document.getElementById('room-players').innerHTML = `
+      <div class="room-player ready">${name} ✓</div>
+    `;
+    showScreen('online-room');
+  } catch (e) {
+    toast('此浏览器不支持远程对战');
+  }
+}
+
+function startOnlineGame() {
+  buildRound();
+  bc.postMessage({ type: 'start', round: state.round });
+  showScreen('game-screen');
+  showQuestion();
+}
+
+function leaveRoom() {
+  if (bc) { bc.close(); bc = null; }
+  state.roomCode = null;
+  showScreen('home-screen');
+}
+
+</script>
+</body>
+</html>
